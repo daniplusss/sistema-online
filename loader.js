@@ -65,6 +65,7 @@
   const su=u=>P?P.createScriptURL(u):u;
 
   let activeKeyHandler=null;
+  let activeBackFn=null;
   const clearKey=()=>{
     if(activeKeyHandler){
       window.removeEventListener("keydown",activeKeyHandler,true);
@@ -84,6 +85,7 @@
 
   const rm=id=>{
     clearKey();
+    if(id==="cpModalOverlay")activeBackFn=null;
     const e=document.getElementById(id);
     if(e&&e.parentNode)e.parentNode.removeChild(e);
   };
@@ -126,20 +128,32 @@
     hide(){rm("cpLoadingToast");}
   };
 
-  const makeThemeBtn=p=>{
+  const makePillBtn=(label,title,p,onClick)=>{
     const btn=document.createElement("button");
     btn.type="button";
-    btn.title="Cambiar entre blanco y negro";
-    btn.textContent=tema==="light"?"🌙":"☀️";
+    btn.title=title;
+    btn.textContent=label;
     btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
     btn.onclick=e=>{
       e.stopPropagation();
-      toggleTema();
+      if(typeof onClick==="function")onClick(e);
     };
     return btn;
   };
 
-  const mod=(t,s,w="410px",onRedraw=null)=>{
+  const makeThemeBtn=p=>makePillBtn(tema==="light"?"🌙":"☀️","Cambiar entre blanco y negro",p,toggleTema);
+
+  const makeBackBtn=(p,onBack)=>{
+    const btn=makePillBtn("←","Retroceder",p,()=>{
+      const fn=onBack||activeBackFn;
+      rm("cpModalOverlay");
+      if(typeof fn==="function")fn();
+    });
+    btn.style.fontSize="14px";
+    return btn;
+  };
+
+  const mod=(t,s,w="410px",onRedraw=null,onBack=null)=>{
     rm("cpModalOverlay");
     const p=getPal();
     const ov=document.createElement("div");
@@ -154,6 +168,9 @@
     const top=document.createElement("div");
     top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid "+p.line+";";
 
+    const left=document.createElement("div");
+    left.style.cssText="display:flex;align-items:flex-start;gap:8px;flex:1;";
+
     const head=document.createElement("div");
     head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;";
     const h=document.createElement("div");
@@ -167,7 +184,8 @@
       head.appendChild(m);
     }
 
-    top.append(head,makeThemeBtn(p));
+    left.append(makeBackBtn(p,onBack),head);
+    top.append(left,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
     document.documentElement.appendChild(ov);
@@ -189,6 +207,7 @@
   };
 
   const bindListKeys=(btns,onCancel,onPick)=>{
+    activeBackFn=typeof onCancel==="function"?onCancel:null;
     let idx=0;
     const paint=()=>{
       const p=getPal();
@@ -228,7 +247,7 @@
     },
     aviso:(m,t="Aviso")=>new Promise(r=>{
       const render=()=>{
-        const{c,p}=mod(t,m,"370px",render);
+        const{c,p}=mod(t,m,"370px",render,()=>r(1));
         const b=document.createElement("button");
         b.type="button";
         b.style.cssText="align-self:flex-end;margin-top:4px;padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
@@ -245,7 +264,7 @@
     }),
     confirmar:(m,t="Confirmar")=>new Promise(r=>{
       const render=()=>{
-        const{c,p}=mod(t,m,"390px",render);
+        const{c,p}=mod(t,m,"390px",render,()=>r(0));
         const f=document.createElement("div");
         f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
         const no=document.createElement("button");
@@ -274,7 +293,7 @@
     texto:(m,v="",t="Ingresar dato")=>new Promise(r=>{
       let cur=v||"";
       const render=()=>{
-        const{c,p}=mod(t,m,"390px",render);
+        const{c,p}=mod(t,m,"390px",render,()=>r(null));
         const i=document.createElement("input");
         i.type="text";
         i.value=cur;
@@ -312,7 +331,7 @@
     }),
     elegir:(ops,t="Selecciona una opción",s="")=>new Promise(r=>{
       const render=()=>{
-        const{c,p}=mod(t,s,"420px",render);
+        const{c,p}=mod(t,s,"420px",render,()=>r(null));
         const btns=[];
         ops.forEach((o,i)=>{
           const b=document.createElement("button");
@@ -339,7 +358,7 @@
 
   const menu=(d,out)=>new Promise(r=>{
     const render=()=>{
-      const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render);
+      const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render,()=>r(null));
       const btns=[];
       d.modulos.forEach((m,i)=>{
         const b=document.createElement("button");
