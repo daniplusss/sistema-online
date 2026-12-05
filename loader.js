@@ -11,26 +11,25 @@
 
   const getPal=(m=tema)=>m==="dark"?{
     mode:"dark",
-    glass:"rgba(15,23,42,0.78)",
-    card:"rgba(30,41,59,0.62)",
-    cardActive:"rgba(59,130,246,0.24)",
-    input:"rgba(15,23,42,0.75)",
+    glass:"rgba(15,23,42,0.84)",
+    card:"rgba(30,41,59,0.72)",
+    cardActive:"rgba(59,130,246,0.28)",
+    input:"rgba(15,23,42,0.82)",
     text:"#f8fafc",
     muted:"#94a3b8",
-    border:"rgba(255,255,255,0.18)",
+    border:"rgba(255,255,255,0.20)",
     borderActive:"#60a5fa",
     accent:"#3b82f6",
     accentText:"#ffffff",
     danger:"#f87171",
-    backdrop:"rgba(2,6,23,0.45)",
-    shadow:"0 22px 50px rgba(0,0,0,0.52),inset 0 1px 0 rgba(255,255,255,0.16)",
-    cardShadow:"0 6px 18px rgba(0,0,0,0.28),inset 0 1px 0 rgba(255,255,255,0.10)"
+    shadow:"0 18px 40px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.16)",
+    cardShadow:"0 4px 12px rgba(0,0,0,0.22),inset 0 1px 0 rgba(255,255,255,0.10)"
   }:{
     mode:"light",
-    glass:"rgba(248,250,255,0.80)",
-    card:"rgba(255,255,255,0.68)",
-    cardActive:"rgba(219,234,254,0.88)",
-    input:"rgba(255,255,255,0.88)",
+    glass:"rgba(248,250,255,0.86)",
+    card:"rgba(255,255,255,0.76)",
+    cardActive:"rgba(219,234,254,0.92)",
+    input:"rgba(255,255,255,0.92)",
     text:"#0f172a",
     muted:"#475569",
     border:"rgba(255,255,255,0.92)",
@@ -38,9 +37,8 @@
     accent:"#2563eb",
     accentText:"#ffffff",
     danger:"#dc2626",
-    backdrop:"rgba(15,23,42,0.28)",
-    shadow:"0 22px 50px rgba(15,23,42,0.18),inset 0 1px 0 rgba(255,255,255,0.98)",
-    cardShadow:"0 6px 18px rgba(15,23,42,0.06),inset 0 1px 0 rgba(255,255,255,0.92)"
+    shadow:"0 18px 40px rgba(15,23,42,0.16),inset 0 1px 0 rgba(255,255,255,0.98)",
+    cardShadow:"0 4px 12px rgba(15,23,42,0.05),inset 0 1px 0 rgba(255,255,255,0.92)"
   };
 
   const applyGlass=(el,pal,radius="14px",isCard=false)=>{
@@ -50,8 +48,8 @@
     el.style.border=`1px solid ${pal.border}`;
     el.style.borderRadius=radius;
     el.style.boxShadow=isCard?pal.cardShadow:pal.shadow;
-    el.style.webkitBackdropFilter=isCard?"blur(14px) saturate(160%)":"blur(24px) saturate(185%)";
-    el.style.backdropFilter=isCard?"blur(14px) saturate(160%)":"blur(24px) saturate(185%)";
+    el.style.webkitBackdropFilter=isCard?"blur(10px) saturate(150%)":"blur(18px) saturate(175%)";
+    el.style.backdropFilter=isCard?"blur(10px) saturate(150%)":"blur(18px) saturate(175%)";
   };
 
   let P=null;
@@ -142,7 +140,7 @@
     const ov=document.createElement("div");
     ov.id="cpModalOverlay";
     ov.tabIndex=-1;
-    ov.style.cssText=`position:fixed;inset:0;z-index:2147483646;background:${pal.backdrop};-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;`;
+    ov.style.cssText="position:fixed;inset:0;z-index:2147483646;background:transparent;display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;";
     const c=document.createElement("div");
     c.style.cssText=`width:100%;max-width:${w};padding:18px;max-height:85vh;display:flex;flex-direction:column;gap:8px;overflow-y:auto;box-sizing:border-box;`;
     applyGlass(c,pal,"22px",false);
@@ -247,7 +245,7 @@
         f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;";
         const no=document.createElement("button");
         no.type="button";
-        no.style.cssText=`padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;`;
+        no.style.cssText="padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;";
         applyGlass(no,pal,"12px",true);
         no.textContent="Cancelar";
         const si=document.createElement("button");
