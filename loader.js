@@ -65,7 +65,6 @@
   const su=u=>P?P.createScriptURL(u):u;
 
   let activeKeyHandler=null;
-  let currentCancelHandler=null;
   const clearKey=()=>{
     if(activeKeyHandler){
       window.removeEventListener("keydown",activeKeyHandler,true);
@@ -85,7 +84,6 @@
 
   const rm=id=>{
     clearKey();
-    if(id==="cpModalOverlay")currentCancelHandler=null;
     const e=document.getElementById(id);
     if(e&&e.parentNode)e.parentNode.removeChild(e);
   };
@@ -128,31 +126,31 @@
     hide(){rm("cpLoadingToast");}
   };
 
-  const makePillBtn=(label,title,p,onClick)=>{
+  const makeThemeBtn=p=>{
     const btn=document.createElement("button");
     btn.type="button";
-    btn.title=title;
-    btn.textContent=label;
+    btn.title="Cambiar entre blanco y negro";
+    btn.textContent=tema==="light"?"🌙":"☀️";
     btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
     btn.onclick=e=>{
       e.stopPropagation();
-      if(typeof onClick==="function")onClick(e);
+      toggleTema();
     };
     return btn;
   };
 
-  const makeThemeBtn=p=>makePillBtn(tema==="light"?"🌙":"☀️","Cambiar entre blanco y negro",p,toggleTema);
-
-  const triggerBack=(onBack)=>{
-    const cancelFn=currentCancelHandler;
-    rm("cpModalOverlay");
-    if(typeof onBack==="function"){
-      onBack();
-    }else if(typeof cancelFn==="function"){
-      cancelFn();
-    }else{
-      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
-    }
+  const makeBackBtn=(p,onBack)=>{
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.title="Retroceder";
+    btn.textContent="←";
+    btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
+    btn.onclick=e=>{
+      e.stopPropagation();
+      if(typeof onBack==="function")onBack();
+      else rm("cpModalOverlay");
+    };
+    return btn;
   };
 
   const mod=(t,s,w="410px",onRedraw=null,onBack=null)=>{
@@ -171,12 +169,10 @@
     top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid "+p.line+";";
 
     const left=document.createElement("div");
-    left.style.cssText="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;";
-
-    const backBtn=makePillBtn("←","Retroceder",p,()=>triggerBack(onBack));
+    left.style.cssText="display:flex;align-items:flex-start;gap:8px;flex:1;";
 
     const head=document.createElement("div");
-    head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;";
+    head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;";
     const h=document.createElement("div");
     h.style.cssText="font-size:15px;font-weight:700;letter-spacing:-0.2px;color:"+p.sub+";";
     h.textContent=t||"";
@@ -188,7 +184,7 @@
       head.appendChild(m);
     }
 
-    left.append(backBtn,head);
+    left.append(makeBackBtn(p,onBack),head);
     top.append(left,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
@@ -207,11 +203,10 @@
       origRemove();
     };
 
-    return{ov,c,p,backBtn};
+    return{ov,c,p};
   };
 
   const bindListKeys=(btns,onCancel,onPick)=>{
-    currentCancelHandler=typeof onCancel==="function"?onCancel:null;
     let idx=0;
     const paint=()=>{
       const p=getPal();
@@ -230,7 +225,7 @@
     });
     paint();
     setKey(e=>{
-      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");if(onCancel)onCancel();}
+      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");onCancel();}
       else if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%btns.length;paint();}
       else if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+btns.length)%btns.length;paint();}
       else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;rm("cpModalOverlay");onPick(k);}}
@@ -240,145 +235,4 @@
       }
     });
   };
-
-  window.cpUI={
-    elegir(ops,t,s,defKey){
-      return new Promise(res=>{
-        let done=false;
-        const finish=v=>{if(done)return;done=true;res(v);};
-        const draw=()=>{
-          const{c,p}=mod(t,s,"410px",draw,()=>finish(null));
-          const list=document.createElement("div");
-          list.style.cssText="display:flex;flex-direction:column;gap:7px;";
-          const btns=ops.map((o,i)=>{
-            const b=document.createElement("button");
-            b.type="button";
-            b.style.cssText="width:100%;text-align:left;padding:10px 12px;font:600 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;box-sizing:border-box;";
-            const num=document.createElement("span");
-            num.style.cssText="font-size:11px;opacity:.7;min-width:16px;";
-            num.textContent=(i+1)+".";
-            const lbl=document.createElement("span");
-            lbl.textContent=o.label||String(o.key);
-            b.append(num,lbl);
-            b.onclick=()=>{rm("cpModalOverlay");finish(o);};
-            list.appendChild(b);
-            return b;
-          });
-          c.appendChild(list);
-          bindListKeys(btns,()=>finish(null),k=>finish(ops[k]));
-        };
-        draw();
-      });
-    },
-    texto(msg,defVal,t,upper,s){
-      return new Promise(res=>{
-        let done=false;
-        const finish=v=>{if(done)return;done=true;res(v);};
-        const draw=()=>{
-          const{c,p}=mod(t||"Dato",msg||s||"","410px",draw,()=>finish(null));
-          currentCancelHandler=()=>finish(null);
-          const inp=document.createElement("input");
-          inp.type="text";
-          inp.value=defVal||"";
-          inp.style.cssText="width:100%;padding:9px 11px;border-radius:12px;border:1px solid "+p.bdr+";background:"+p.inpBg+";color:"+p.txt+";font:500 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;box-sizing:border-box;outline:none;";
-          inp.onfocus=()=>{inp.style.borderColor=p.bdrAct;};
-          inp.onblur=()=>{inp.style.borderColor=p.bdr;};
-          const row=document.createElement("div");
-          row.style.cssText="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;";
-          const bOk=makePillBtn("Aceptar","Aceptar",p,()=>{
-            const v=upper?inp.value.toUpperCase():inp.value;
-            rm("cpModalOverlay");
-            finish(v);
-          });
-          bOk.style.cssText="width:auto;padding:7px 14px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";";
-          c.append(inp,row);
-          row.appendChild(bOk);
-          setTimeout(()=>inp.focus(),20);
-          setKey(e=>{
-            if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");finish(null);}
-            else if(e.key==="Enter"){e.preventDefault();const v=upper?inp.value.toUpperCase():inp.value;rm("cpModalOverlay");finish(v);}
-          });
-        };
-        draw();
-      });
-    },
-    confirmar(msg,t,s){
-      return new Promise(res=>{
-        let done=false;
-        const finish=v=>{if(done)return;done=true;res(v);};
-        const draw=()=>{
-          const{c,p}=mod(t||"Confirmar",msg||s||"","390px",draw,()=>finish(false));
-          currentCancelHandler=()=>finish(false);
-          const row=document.createElement("div");
-          row.style.cssText="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;";
-          const bNo=makePillBtn("Cancelar","Cancelar",p,()=>{rm("cpModalOverlay");finish(false);});
-          bNo.style.cssText="width:auto;padding:7px 12px;background:"+p.pillBg+";color:"+p.danger+";border:1px solid "+p.bdr+";";
-          const bOk=makePillBtn("Aceptar","Aceptar",p,()=>{rm("cpModalOverlay");finish(true);});
-          bOk.style.cssText="width:auto;padding:7px 14px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";";
-          row.append(bNo,bOk);
-          c.appendChild(row);
-          setKey(e=>{
-            if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");finish(false);}
-            else if(e.key==="Enter"){e.preventDefault();rm("cpModalOverlay");finish(true);}
-          });
-        };
-        draw();
-      });
-    },
-    aviso(msg,t,s){
-      return new Promise(res=>{
-        let done=false;
-        const finish=()=>{if(done)return;done=true;res(true);};
-        const draw=()=>{
-          const{c,p}=mod(t||"Aviso",msg||s||"","390px",draw,finish);
-          currentCancelHandler=finish;
-          const row=document.createElement("div");
-          row.style.cssText="display:flex;justify-content:flex-end;margin-top:4px;";
-          const bOk=makePillBtn("Entendido","Entendido",p,()=>{rm("cpModalOverlay");finish();});
-          bOk.style.cssText="width:auto;padding:7px 14px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";";
-          row.appendChild(bOk);
-          c.appendChild(row);
-          setKey(e=>{
-            if(e.key==="Escape"||e.key==="Enter"){e.preventDefault();rm("cpModalOverlay");finish();}
-          });
-        };
-        draw();
-      });
-    },
-    tema:()=>tema,
-    setTema,
-    toggleTema,
-    paleta:()=>getPal(tema),
-    onTemaChange(fn){
-      if(typeof fn!=="function")return()=>{};
-      listeners.push(fn);
-      return()=>{
-        const i=listeners.indexOf(fn);
-        if(i!==-1)listeners.splice(i,1);
-      };
-    }
-  };
-
-  const cb="cpCb_"+Date.now()+"_"+Math.random().toString(36).slice(2);
-  window[cb]=res=>{
-    try{delete window[cb];}catch(e){}
-    ld.hide();
-    if(!res||!res.ok){
-      window.cpUI.aviso((res&&res.error)||"Error al cargar","⚠️ Error");
-      return;
-    }
-    try{new Function(res.code)();}catch(err){
-      window.cpUI.aviso("Error ejecutando script: "+err.message,"⚠️ Error");
-    }
-  };
-
-  ld.show("Cargando...");
-  const s=document.createElement("script");
-  s.src=su(U+"?callback="+encodeURIComponent(cb));
-  s.onerror=()=>{
-    try{delete window[cb];}catch(e){}
-    ld.hide();
-    window.cpUI.aviso("No se pudo conectar con Google Apps Script","⚠️ Error de red");
-  };
-  document.documentElement.appendChild(s);
 })();
