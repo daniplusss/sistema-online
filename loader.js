@@ -139,21 +139,7 @@
     return btn;
   };
 
-  const makeBackBtn=(p,onBack)=>{
-    const btn=document.createElement("button");
-    btn.type="button";
-    btn.title="Retroceder";
-    btn.textContent="←";
-    btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
-    btn.onclick=e=>{
-      e.stopPropagation();
-      if(typeof onBack==="function")onBack();
-      else rm("cpModalOverlay");
-    };
-    return btn;
-  };
-
-  const mod=(t,s,w="410px",onRedraw=null,onBack=null)=>{
+  const mod=(t,s,w="410px",onRedraw=null)=>{
     rm("cpModalOverlay");
     const p=getPal();
     const ov=document.createElement("div");
@@ -168,9 +154,6 @@
     const top=document.createElement("div");
     top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid "+p.line+";";
 
-    const left=document.createElement("div");
-    left.style.cssText="display:flex;align-items:flex-start;gap:8px;flex:1;";
-
     const head=document.createElement("div");
     head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;";
     const h=document.createElement("div");
@@ -184,8 +167,7 @@
       head.appendChild(m);
     }
 
-    left.append(makeBackBtn(p,onBack),head);
-    top.append(left,makeThemeBtn(p));
+    top.append(head,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
     document.documentElement.appendChild(ov);
