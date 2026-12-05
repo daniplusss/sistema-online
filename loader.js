@@ -1,6 +1,7 @@
 (function(){
   const U="https://script.google.com/macros/s/AKfycby8tC6_6bzxYb5GWzyB6NJN5eRsFJtWNsf61XlHrLbeVN4N8dHh0Oj0OJQxVSh612vy/exec";
   const TKEY="cpTheme";
+  const KKEY="cpKey";
   const listeners=[];
 
   let tema="light";
@@ -8,6 +9,19 @@
     const saved=localStorage.getItem(TKEY);
     if(saved==="dark"||saved==="light")tema=saved;
   }catch(e){}
+
+  let clave="";
+  try{
+    clave=localStorage.getItem(KKEY)||"";
+  }catch(e){}
+
+  const setClave=nueva=>{
+    clave=(nueva||"").trim();
+    try{
+      if(clave)localStorage.setItem(KKEY,clave);
+      else localStorage.removeItem(KKEY);
+    }catch(e){}
+  };
 
   const getPal=(m=tema)=>m==="dark"?{
     mode:"dark",
@@ -335,19 +349,59 @@
       });
     },
     tema:()=>tema,setTema,toggleTema,paleta:()=>getPal(tema),
-    onTemaChange(fn){listeners.push(fn);return()=>{const i=listeners.indexOf(fn);if(i!==-1)listeners.splice(i,1);};}
+    onTemaChange(fn){listeners.push(fn);return()=>{const i=listeners.indexOf(fn);if(i!==-1)listeners.splice(i,1);};},
+    getClave:()=>clave,
+    setClave,
+    pedirClave:async(motivo)=>{
+      const val=await window.cpUI.texto(
+        motivo||"Ingresa la clave de acceso:",
+        clave,
+        "Clave de acceso",
+        false,
+        "Se guardará en este navegador para próximas cargas."
+      );
+      if(val===null)return null;
+      setClave(val);
+      return clave;
+    }
   };
 
-  const cb="cpCb_"+Date.now()+"_"+Math.random().toString(36).slice(2);
-  window[cb]=res=>{
-    try{delete window[cb];}catch(e){}
-    ld.hide();
-    if(!res||!res.ok){window.cpUI.aviso((res&&res.error)||"Error al cargar","⚠️ Error");return;}
-    try{new Function(res.code)();}catch(err){window.cpUI.aviso("Error ejecutando script: "+err.message,"⚠️ Error");}
+  const pedirYReintentar=async(msgError)=>{
+    const nueva=await window.cpUI.pedirClave(msgError||"Ingresa una clave de acceso:");
+    if(nueva!==null){
+      cargar(true);
+    }
   };
-  ld.show("Cargando...");
-  const s=document.createElement("script");
-  s.src=su(U+"?callback="+encodeURIComponent(cb));
-  s.onerror=()=>{try{delete window[cb];}catch(e){}ld.hide();window.cpUI.aviso("No se pudo conectar con Google Apps Script","⚠️ Error de red");};
-  document.documentElement.appendChild(s);
+
+  const cargar=(esReintento=false)=>{
+    const cb="cpCb_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+    window[cb]=res=>{
+      try{delete window[cb];}catch(e){}
+      ld.hide();
+      if(!res||!res.ok){
+        const errMsg=(res&&res.error)||"Error al cargar";
+        if(/clave/i.test(errMsg)||esReintento){
+          pedirYReintentar(errMsg);
+        }else{
+          window.cpUI.aviso(errMsg,"⚠️ Error").then(()=>pedirYReintentar(errMsg));
+        }
+        return;
+      }
+      try{new Function(res.code)();}catch(err){
+        window.cpUI.aviso("Error ejecutando script: "+err.message,"⚠️ Error");
+      }
+    };
+    ld.show(clave?"Verificando clave...":"Cargando...");
+    const s=document.createElement("script");
+    const params="callback="+encodeURIComponent(cb)+(clave?"&key="+encodeURIComponent(clave)+"&clave="+encodeURIComponent(clave):"");
+    s.src=su(U+"?"+params);
+    s.onerror=()=>{
+      try{delete window[cb];}catch(e){}
+      ld.hide();
+      window.cpUI.aviso("No se pudo conectar con Google Apps Script","⚠️ Error de red");
+    };
+    document.documentElement.appendChild(s);
+  };
+
+  cargar(false);
 })();
