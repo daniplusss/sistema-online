@@ -1,7 +1,6 @@
 (function(){
   const U="https://script.google.com/macros/s/AKfycby8tC6_6bzxYb5GWzyB6NJN5eRsFJtWNsf61XlHrLbeVN4N8dHh0Oj0OJQxVSh612vy/exec";
   const TKEY="cpTheme";
-  const KKEY="cpKey";
   const listeners=[];
 
   let tema="light";
@@ -9,19 +8,6 @@
     const saved=localStorage.getItem(TKEY);
     if(saved==="dark"||saved==="light")tema=saved;
   }catch(e){}
-
-  let clave="";
-  try{
-    clave=localStorage.getItem(KKEY)||"";
-  }catch(e){}
-
-  const setClave=nueva=>{
-    clave=(nueva||"").trim();
-    try{
-      if(clave)localStorage.setItem(KKEY,clave);
-      else localStorage.removeItem(KKEY);
-    }catch(e){}
-  };
 
   const getPal=(m=tema)=>m==="dark"?{
     mode:"dark",
@@ -79,7 +65,6 @@
   const su=u=>P?P.createScriptURL(u):u;
 
   let activeKeyHandler=null;
-  let activeBackFn=null;
   const clearKey=()=>{
     if(activeKeyHandler){
       window.removeEventListener("keydown",activeKeyHandler,true);
@@ -99,7 +84,6 @@
 
   const rm=id=>{
     clearKey();
-    if(id==="cpModalOverlay")activeBackFn=null;
     const e=document.getElementById(id);
     if(e&&e.parentNode)e.parentNode.removeChild(e);
   };
@@ -142,32 +126,20 @@
     hide(){rm("cpLoadingToast");}
   };
 
-  const makePillBtn=(label,title,p,onClick)=>{
+  const makeThemeBtn=p=>{
     const btn=document.createElement("button");
     btn.type="button";
-    btn.title=title;
-    btn.textContent=label;
+    btn.title="Cambiar entre blanco y negro";
+    btn.textContent=tema==="light"?"🌙":"☀️";
     btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
     btn.onclick=e=>{
       e.stopPropagation();
-      if(typeof onClick==="function")onClick(e);
+      toggleTema();
     };
     return btn;
   };
 
-  const makeThemeBtn=p=>makePillBtn(tema==="light"?"🌙":"☀️","Cambiar entre blanco y negro",p,toggleTema);
-
-  const makeBackBtn=(p,onBack)=>{
-    const btn=makePillBtn("←","Retroceder",p,()=>{
-      const fn=onBack||activeBackFn;
-      rm("cpModalOverlay");
-      if(typeof fn==="function")fn();
-    });
-    btn.style.fontSize="14px";
-    return btn;
-  };
-
-  const mod=(t,s,w="410px",onRedraw=null,onBack=null)=>{
+  const mod=(t,s,w="410px",onRedraw=null)=>{
     rm("cpModalOverlay");
     const p=getPal();
     const ov=document.createElement("div");
@@ -182,9 +154,6 @@
     const top=document.createElement("div");
     top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid "+p.line+";";
 
-    const left=document.createElement("div");
-    left.style.cssText="display:flex;align-items:flex-start;gap:8px;flex:1;";
-
     const head=document.createElement("div");
     head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;";
     const h=document.createElement("div");
@@ -198,8 +167,7 @@
       head.appendChild(m);
     }
 
-    left.append(makeBackBtn(p,onBack),head);
-    top.append(left,makeThemeBtn(p));
+    top.append(head,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
     document.documentElement.appendChild(ov);
@@ -221,7 +189,6 @@
   };
 
   const bindListKeys=(btns,onCancel,onPick)=>{
-    activeBackFn=typeof onCancel==="function"?onCancel:null;
     let idx=0;
     const paint=()=>{
       const p=getPal();
@@ -240,7 +207,7 @@
     });
     paint();
     setKey(e=>{
-      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");if(onCancel)onCancel();}
+      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");onCancel();}
       else if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%btns.length;paint();}
       else if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+btns.length)%btns.length;paint();}
       else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;rm("cpModalOverlay");onPick(k);}}
@@ -251,157 +218,203 @@
     });
   };
 
-  window.cpUI={
-    elegir(ops,t,s){
-      return new Promise(res=>{
-        const draw=()=>{
-          const{c}=mod(t,s,"410px",draw,()=>res(null));
-          const list=document.createElement("div");
-          list.style.cssText="display:flex;flex-direction:column;gap:7px;";
-          const btns=ops.map((o,i)=>{
-            const b=document.createElement("button");
-            b.type="button";
-            b.style.cssText="width:100%;text-align:left;padding:10px 12px;font:600 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;box-sizing:border-box;";
-            const num=document.createElement("span");
-            num.style.cssText="font-size:11px;opacity:.7;min-width:16px;";
-            num.textContent=(i+1)+".";
-            const lbl=document.createElement("span");
-            lbl.textContent=o.label||String(o.key);
-            b.append(num,lbl);
-            b.onclick=()=>{rm("cpModalOverlay");res(o);};
-            list.appendChild(b);
-            return b;
-          });
-          c.appendChild(list);
-          bindListKeys(btns,()=>res(null),k=>res(ops[k]));
-        };
-        draw();
-      });
+  const cpUI={
+    tema:()=>tema,
+    paleta:()=>getPal(tema),
+    setTema,
+    toggleTema,
+    onTemaChange:fn=>{
+      if(typeof fn==="function")listeners.push(fn);
     },
-    texto(msg,defVal,t,upper,s){
-      return new Promise(res=>{
-        const draw=()=>{
-          const{c,p}=mod(t||"Dato",msg||s||"","410px",draw,()=>res(null));
-          activeBackFn=()=>res(null);
-          const inp=document.createElement("input");
-          inp.type="text";
-          inp.value=defVal||"";
-          inp.style.cssText="width:100%;padding:9px 11px;border-radius:12px;border:1px solid "+p.bdr+";background:"+p.inpBg+";color:"+p.txt+";font:500 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;box-sizing:border-box;outline:none;";
-          const bOk=document.createElement("button");
-          bOk.type="button";
-          bOk.textContent="Aceptar";
-          bOk.style.cssText="align-self:flex-end;padding:7px 14px;border-radius:999px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";font-weight:700;cursor:pointer;";
-          const enviar=()=>{const v=upper?inp.value.toUpperCase():inp.value;rm("cpModalOverlay");res(v);};
-          bOk.onclick=enviar;
-          c.append(inp,bOk);
-          setTimeout(()=>inp.focus(),20);
-          setKey(e=>{
-            if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");res(null);}
-            else if(e.key==="Enter"){e.preventDefault();enviar();}
-          });
-        };
-        draw();
+    aviso:(m,t="Aviso")=>new Promise(r=>{
+      const render=()=>{
+        const{c,p}=mod(t,m,"370px",render);
+        const b=document.createElement("button");
+        b.type="button";
+        b.style.cssText="align-self:flex-end;margin-top:4px;padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
+        b.textContent="Aceptar";
+        const done=()=>{rm("cpModalOverlay");r(1);};
+        b.onclick=done;
+        c.appendChild(b);
+        setTimeout(()=>b.focus({preventScroll:true}),15);
+        setKey(e=>{
+          if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();done();}
+        });
+      };
+      render();
+    }),
+    confirmar:(m,t="Confirmar")=>new Promise(r=>{
+      const render=()=>{
+        const{c,p}=mod(t,m,"390px",render);
+        const f=document.createElement("div");
+        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
+        const no=document.createElement("button");
+        no.type="button";
+        no.style.cssText="padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;";
+        applyGlass(no,p,"14px",true);
+        no.textContent="Cancelar";
+        const si=document.createElement("button");
+        si.type="button";
+        si.style.cssText="padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
+        si.textContent="Aceptar";
+        const cancel=()=>{rm("cpModalOverlay");r(0);};
+        const accept=()=>{rm("cpModalOverlay");r(1);};
+        no.onclick=cancel;
+        si.onclick=accept;
+        f.append(no,si);
+        c.appendChild(f);
+        setTimeout(()=>si.focus({preventScroll:true}),15);
+        setKey(e=>{
+          if(e.key==="Escape"){e.preventDefault();cancel();}
+          else if(e.key==="Enter"){e.preventDefault();accept();}
+        });
+      };
+      render();
+    }),
+    texto:(m,v="",t="Ingresar dato")=>new Promise(r=>{
+      let cur=v||"";
+      const render=()=>{
+        const{c,p}=mod(t,m,"390px",render);
+        const i=document.createElement("input");
+        i.type="text";
+        i.value=cur;
+        i.style.cssText="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:12px;border:1px solid "+p.bdr+";background:"+p.inpBg+";color:"+p.sub+";font-size:13px;font-weight:600;outline:none;";
+        i.oninput=()=>{cur=i.value;};
+        i.onfocus=()=>{i.style.borderColor=p.bdrAct;};
+        i.onblur=()=>{i.style.borderColor=p.bdr;};
+        const f=document.createElement("div");
+        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
+        const no=document.createElement("button");
+        no.type="button";
+        no.style.cssText="padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;";
+        applyGlass(no,p,"14px",true);
+        no.textContent="Cancelar";
+        const ok=document.createElement("button");
+        ok.type="button";
+        ok.style.cssText="padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
+        ok.textContent="Aceptar";
+        const cancel=()=>{rm("cpModalOverlay");r(null);};
+        const submit=()=>{const val=i.value.trim();rm("cpModalOverlay");r(val);};
+        no.onclick=cancel;
+        ok.onclick=submit;
+        f.append(no,ok);
+        c.append(i,f);
+        setTimeout(()=>{
+          i.focus({preventScroll:true});
+          i.select();
+        },20);
+        setKey(e=>{
+          if(e.key==="Escape"){e.preventDefault();cancel();}
+          else if(e.key==="Enter"&&document.activeElement!==no){e.preventDefault();submit();}
+        });
+      };
+      render();
+    }),
+    elegir:(ops,t="Selecciona una opción",s="")=>new Promise(r=>{
+      const render=()=>{
+        const{c,p}=mod(t,s,"420px",render);
+        const btns=[];
+        ops.forEach((o,i)=>{
+          const b=document.createElement("button");
+          b.type="button";
+          b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
+          applyGlass(b,p,"16px",true);
+          b.textContent=(o.key||i+1)+". "+o.label;
+          b.onclick=()=>{rm("cpModalOverlay");r(o);};
+          c.appendChild(b);
+          btns.push(b);
+        });
+        const x=document.createElement("button");
+        x.type="button";
+        x.style.cssText="align-self:flex-end;background:none;border:none;color:"+p.mut+";font-size:12px;font-weight:600;cursor:pointer;";
+        x.textContent="Cancelar";
+        x.onclick=()=>{rm("cpModalOverlay");r(null);};
+        c.appendChild(x);
+        bindListKeys(btns,()=>r(null),idx=>r(ops[idx]));
+      };
+      render();
+    })
+  };
+  window.cpUI=cpUI;
+
+  const menu=(d,out)=>new Promise(r=>{
+    const render=()=>{
+      const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render);
+      const btns=[];
+      d.modulos.forEach((m,i)=>{
+        const b=document.createElement("button");
+        b.type="button";
+        b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
+        applyGlass(b,p,"16px",true);
+        b.textContent=(i+1)+". "+m.nombre;
+        b.onclick=()=>{rm("cpModalOverlay");r(m);};
+        c.appendChild(b);
+        btns.push(b);
       });
-    },
-    confirmar(msg,t,s){
-      return new Promise(res=>{
-        const draw=()=>{
-          const{c,p}=mod(t||"Confirmar",msg||s||"","390px",draw,()=>res(false));
-          activeBackFn=()=>res(false);
-          const row=document.createElement("div");
-          row.style.cssText="display:flex;gap:8px;justify-content:flex-end;";
-          const bNo=document.createElement("button");
-          bNo.type="button";
-          bNo.textContent="Cancelar";
-          bNo.style.cssText="padding:7px 12px;border-radius:999px;background:"+p.pillBg+";color:"+p.danger+";border:1px solid "+p.bdr+";font-weight:700;cursor:pointer;";
-          bNo.onclick=()=>{rm("cpModalOverlay");res(false);};
-          const bOk=document.createElement("button");
-          bOk.type="button";
-          bOk.textContent="Aceptar";
-          bOk.style.cssText="padding:7px 14px;border-radius:999px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";font-weight:700;cursor:pointer;";
-          bOk.onclick=()=>{rm("cpModalOverlay");res(true);};
-          row.append(bNo,bOk);
-          c.appendChild(row);
-          setKey(e=>{
-            if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");res(false);}
-            else if(e.key==="Enter"){e.preventDefault();rm("cpModalOverlay");res(true);}
-          });
-        };
-        draw();
+      const f=document.createElement("div");
+      f.style.cssText="display:flex;justify-content:space-between;margin-top:4px;padding-top:8px;border-top:1px solid "+p.line+";font-size:12px;";
+      const lo=document.createElement("button");
+      lo.type="button";
+      lo.style.cssText="background:none;border:none;color:"+p.danger+";font-weight:600;cursor:pointer;";
+      lo.textContent="🔒 Cambiar clave";
+      lo.onclick=()=>{rm("cpModalOverlay");r(null);out();};
+      const cl=document.createElement("button");
+      cl.type="button";
+      cl.style.cssText="background:none;border:none;color:"+p.mut+";font-weight:600;cursor:pointer;";
+      cl.textContent="Cerrar";
+      cl.onclick=()=>{rm("cpModalOverlay");r(null);};
+      f.append(lo,cl);
+      c.appendChild(f);
+      bindListKeys(btns,()=>r(null),idx=>r(d.modulos[idx]));
+    };
+    render();
+  });
+
+  const pedir=async p=>{
+    const q=new URLSearchParams(p).toString(),url=U+(U.includes("?")?"&":"?")+q;
+    try{
+      const res=await fetch(url,{method:"GET",mode:"cors",credentials:"omit",redirect:"follow"});
+      if(!res.ok)throw new Error("HTTP "+res.status);
+      const txt=await res.text();
+      return JSON.parse(txt.replace(/^[a-zA-Z0-9_$]+\(/,"").replace(/\);?\s*$/,""));
+    }catch(e1){
+      return new Promise((res,rej)=>{
+        const cb="cpCb_"+Date.now()+"_"+Math.floor(Math.random()*1e6);
+        const tm=setTimeout(()=>{cln();rej(new Error("Fallo red: "+(e1&&e1.message||"Timeout")));},15000);
+        const cln=()=>{clearTimeout(tm);delete window[cb];rm(cb);};
+        window[cb]=d=>{cln();res(d);};
+        const s=document.createElement("script");
+        s.id=cb;
+        s.src=su(url+"&callback="+cb);
+        s.onerror=()=>{cln();rej(new Error("Bloqueo navegador: "+(e1&&e1.message||"onerror")));};
+        document.documentElement.appendChild(s);
       });
-    },
-    aviso(msg,t,s){
-      return new Promise(res=>{
-        const draw=()=>{
-          const{c,p}=mod(t||"Aviso",msg||s||"","390px",draw,()=>res(true));
-          activeBackFn=()=>res(true);
-          const bOk=document.createElement("button");
-          bOk.type="button";
-          bOk.textContent="Entendido";
-          bOk.style.cssText="align-self:flex-end;padding:7px 14px;border-radius:999px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";font-weight:700;cursor:pointer;";
-          bOk.onclick=()=>{rm("cpModalOverlay");res(true);};
-          c.appendChild(bOk);
-          setKey(e=>{
-            if(e.key==="Escape"||e.key==="Enter"){e.preventDefault();rm("cpModalOverlay");res(true);}
-          });
-        };
-        draw();
-      });
-    },
-    tema:()=>tema,setTema,toggleTema,paleta:()=>getPal(tema),
-    onTemaChange(fn){listeners.push(fn);return()=>{const i=listeners.indexOf(fn);if(i!==-1)listeners.splice(i,1);};},
-    getClave:()=>clave,
-    setClave,
-    pedirClave:async(motivo)=>{
-      const val=await window.cpUI.texto(
-        motivo||"Ingresa la clave de acceso:",
-        clave,
-        "Clave de acceso",
-        false,
-        "Se guardará en este navegador para próximas cargas."
-      );
-      if(val===null)return null;
-      setClave(val);
-      return clave;
     }
   };
 
-  const pedirYReintentar=async(msgError)=>{
-    const nueva=await window.cpUI.pedirClave(msgError||"Ingresa una clave de acceso:");
-    if(nueva!==null){
-      cargar(true);
+  (async()=>{
+    try{
+      let k=localStorage.getItem("cp_suite_key")||"";
+      if(!k){k=await cpUI.texto("Ingresa tu clave de acceso:","","Acceso al sistema");if(!k)return;localStorage.setItem("cp_suite_key",k);}
+      let did=localStorage.getItem("cp_device_id")||"";
+      if(!did){did=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"dev_"+Date.now();localStorage.setItem("cp_device_id",did);}
+      ld.show("Validando clave y cargando menú...");
+      const d=await pedir({accion:"menu",clave:k,deviceId:did});
+      ld.hide();
+      if(!d||!d.ok){localStorage.removeItem("cp_suite_key");await cpUI.aviso((d&&d.error)||"Error de acceso","⚠️ Acceso denegado");return;}
+      if(!d.modulos||!d.modulos.length){await cpUI.aviso("No tienes módulos habilitados.","⚠️ Sin módulos");return;}
+      const el=await menu(d,async()=>{localStorage.removeItem("cp_suite_key");await cpUI.aviso("Sesión cerrada.","✅ Sesión cerrada");});
+      if(!el)return;
+      ld.show("Cargando módulo "+el.nombre+"...");
+      const ex=await pedir({accion:"ejecutar",clave:k,modulo:el.id,deviceId:did});
+      ld.hide();
+      if(!ex||!ex.ok){await cpUI.aviso((ex&&ex.error)||"Error al cargar módulo","⚠️ Error de módulo");return;}
+      const AF=Object.getPrototypeOf(async function(){}).constructor;
+      await new AF(ex.codigo)();
+    }catch(e){
+      await cpUI.aviso(e.message,"⚠️ Error");
+    }finally{
+      ld.hide();
     }
-  };
-
-  const cargar=(esReintento=false)=>{
-    const cb="cpCb_"+Date.now()+"_"+Math.random().toString(36).slice(2);
-    window[cb]=res=>{
-      try{delete window[cb];}catch(e){}
-      ld.hide();
-      if(!res||!res.ok){
-        const errMsg=(res&&res.error)||"Error al cargar";
-        if(/clave/i.test(errMsg)||esReintento){
-          pedirYReintentar(errMsg);
-        }else{
-          window.cpUI.aviso(errMsg,"⚠️ Error").then(()=>pedirYReintentar(errMsg));
-        }
-        return;
-      }
-      try{new Function(res.code)();}catch(err){
-        window.cpUI.aviso("Error ejecutando script: "+err.message,"⚠️ Error");
-      }
-    };
-    ld.show(clave?"Verificando clave...":"Cargando...");
-    const s=document.createElement("script");
-    const params="callback="+encodeURIComponent(cb)+(clave?"&key="+encodeURIComponent(clave)+"&clave="+encodeURIComponent(clave):"");
-    s.src=su(U+"?"+params);
-    s.onerror=()=>{
-      try{delete window[cb];}catch(e){}
-      ld.hide();
-      window.cpUI.aviso("No se pudo conectar con Google Apps Script","⚠️ Error de red");
-    };
-    document.documentElement.appendChild(s);
-  };
-
-  cargar(false);
+  })();
 })();
