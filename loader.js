@@ -65,9 +65,6 @@
   const su=u=>P?P.createScriptURL(u):u;
 
   let activeKeyHandler=null;
-  let goHomeFn=null;
-  let menuAbierto=false;
-
   const clearKey=()=>{
     if(activeKeyHandler){
       window.removeEventListener("keydown",activeKeyHandler,true);
@@ -129,25 +126,18 @@
     hide(){rm("cpLoadingToast");}
   };
 
-  const makePillBtn=(label,title,p,onClick)=>{
+  const makeThemeBtn=p=>{
     const btn=document.createElement("button");
     btn.type="button";
-    btn.title=title;
-    btn.textContent=label;
+    btn.title="Cambiar entre blanco y negro";
+    btn.textContent=tema==="light"?"🌙":"☀️";
     btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
     btn.onclick=e=>{
       e.stopPropagation();
-      if(typeof onClick==="function")onClick(e);
+      toggleTema();
     };
     return btn;
   };
-
-  const makeThemeBtn=p=>makePillBtn(tema==="light"?"🌙":"☀️","Cambiar entre blanco y negro",p,toggleTema);
-
-  const makeHomeBtn=p=>makePillBtn("🏠","Ir al inicio del menú",p,()=>{
-    rm("cpModalOverlay");
-    if(typeof goHomeFn==="function")goHomeFn();
-  });
 
   const mod=(t,s,w="410px",onRedraw=null)=>{
     rm("cpModalOverlay");
@@ -164,9 +154,6 @@
     const top=document.createElement("div");
     top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid "+p.line+";";
 
-    const left=document.createElement("div");
-    left.style.cssText="display:flex;align-items:flex-start;gap:8px;flex:1;";
-
     const head=document.createElement("div");
     head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;";
     const h=document.createElement("div");
@@ -180,8 +167,7 @@
       head.appendChild(m);
     }
 
-    left.append(makeHomeBtn(p),head);
-    top.append(left,makeThemeBtn(p));
+    top.append(head,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
     document.documentElement.appendChild(ov);
@@ -204,7 +190,6 @@
 
   const bindListKeys=(btns,onCancel,onPick)=>{
     let idx=0;
-    let settled=false;
     const paint=()=>{
       const p=getPal();
       btns.forEach((b,i)=>{
@@ -222,14 +207,13 @@
     });
     paint();
     setKey(e=>{
-      if(settled)return;
-      if(e.key==="Escape"){e.preventDefault();settled=true;rm("cpModalOverlay");onCancel();}
+      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");onCancel();}
       else if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%btns.length;paint();}
       else if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+btns.length)%btns.length;paint();}
-      else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;settled=true;rm("cpModalOverlay");onPick(k);}}
+      else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;rm("cpModalOverlay");onPick(k);}}
       else if(/^[1-9]$/.test(e.key)){
         const n=parseInt(e.key,10)-1;
-        if(n>=0&&n<btns.length){e.preventDefault();settled=true;rm("cpModalOverlay");onPick(n);}
+        if(n>=0&&n<btns.length){e.preventDefault();rm("cpModalOverlay");onPick(n);}
       }
     });
   };
@@ -239,7 +223,6 @@
     paleta:()=>getPal(tema),
     setTema,
     toggleTema,
-    irInicio:()=>{rm("cpModalOverlay");if(typeof goHomeFn==="function")goHomeFn();},
     onTemaChange:fn=>{
       if(typeof fn==="function")listeners.push(fn);
     },
@@ -355,18 +338,7 @@
   window.cpUI=cpUI;
 
   const menu=(d,out)=>new Promise(r=>{
-    if(menuAbierto){r(null);return;}
-    menuAbierto=true;
-    let resolved=false;
-    const finish=val=>{
-      if(resolved)return;
-      resolved=true;
-      menuAbierto=false;
-      rm("cpModalOverlay");
-      r(val);
-    };
     const render=()=>{
-      if(resolved)return;
       const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render);
       const btns=[];
       d.modulos.forEach((m,i)=>{
@@ -375,7 +347,7 @@
         b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
         applyGlass(b,p,"16px",true);
         b.textContent=(i+1)+". "+m.nombre;
-        b.onclick=()=>finish(m);
+        b.onclick=()=>{rm("cpModalOverlay");r(m);};
         c.appendChild(b);
         btns.push(b);
       });
@@ -385,15 +357,15 @@
       lo.type="button";
       lo.style.cssText="background:none;border:none;color:"+p.danger+";font-weight:600;cursor:pointer;";
       lo.textContent="🔒 Cambiar clave";
-      lo.onclick=()=>{finish(null);out();};
+      lo.onclick=()=>{rm("cpModalOverlay");r(null);out();};
       const cl=document.createElement("button");
       cl.type="button";
       cl.style.cssText="background:none;border:none;color:"+p.mut+";font-weight:600;cursor:pointer;";
       cl.textContent="Cerrar";
-      cl.onclick=()=>finish(null);
+      cl.onclick=()=>{rm("cpModalOverlay");r(null);};
       f.append(lo,cl);
       c.appendChild(f);
-      bindListKeys(btns,()=>finish(null),idx=>finish(d.modulos[idx]));
+      bindListKeys(btns,()=>r(null),idx=>r(d.modulos[idx]));
     };
     render();
   });
@@ -431,34 +403,17 @@
       ld.hide();
       if(!d||!d.ok){localStorage.removeItem("cp_suite_key");await cpUI.aviso((d&&d.error)||"Error de acceso","⚠️ Acceso denegado");return;}
       if(!d.modulos||!d.modulos.length){await cpUI.aviso("No tienes módulos habilitados.","⚠️ Sin módulos");return;}
-
-      let sessionToken=0;
-      const runSession=async(token)=>{
-        while(token===sessionToken){
-          const el=await menu(d,async()=>{localStorage.removeItem("cp_suite_key");await cpUI.aviso("Sesión cerrada.","✅ Sesión cerrada");});
-          if(!el||token!==sessionToken)return;
-          ld.show("Cargando módulo "+el.nombre+"...");
-          const ex=await pedir({accion:"ejecutar",clave:k,modulo:el.id,deviceId:did});
-          ld.hide();
-          if(token!==sessionToken)return;
-          if(!ex||!ex.ok){await cpUI.aviso((ex&&ex.error)||"Error al cargar módulo","⚠️ Error de módulo");continue;}
-          const AF=Object.getPrototypeOf(async function(){}).constructor;
-          await new AF(ex.codigo)();
-          if(token!==sessionToken)return;
-        }
-      };
-
-      goHomeFn=()=>{
-        sessionToken++;
-        menuAbierto=false;
-        runSession(sessionToken);
-      };
-
-      await runSession(sessionToken);
+      const el=await menu(d,async()=>{localStorage.removeItem("cp_suite_key");await cpUI.aviso("Sesión cerrada.","✅ Sesión cerrada");});
+      if(!el)return;
+      ld.show("Cargando módulo "+el.nombre+"...");
+      const ex=await pedir({accion:"ejecutar",clave:k,modulo:el.id,deviceId:did});
+      ld.hide();
+      if(!ex||!ex.ok){await cpUI.aviso((ex&&ex.error)||"Error al cargar módulo","⚠️ Error de módulo");return;}
+      const AF=Object.getPrototypeOf(async function(){}).constructor;
+      await new AF(ex.codigo)();
     }catch(e){
       await cpUI.aviso(e.message,"⚠️ Error");
     }finally{
-      menuAbierto=false;
       ld.hide();
     }
   })();
