@@ -66,6 +66,8 @@
 
   let activeKeyHandler=null;
   let goHomeFn=null;
+  let menuAbierto=false;
+
   const clearKey=()=>{
     if(activeKeyHandler){
       window.removeEventListener("keydown",activeKeyHandler,true);
@@ -202,6 +204,7 @@
 
   const bindListKeys=(btns,onCancel,onPick)=>{
     let idx=0;
+    let settled=false;
     const paint=()=>{
       const p=getPal();
       btns.forEach((b,i)=>{
@@ -219,13 +222,14 @@
     });
     paint();
     setKey(e=>{
-      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");onCancel();}
+      if(settled)return;
+      if(e.key==="Escape"){e.preventDefault();settled=true;rm("cpModalOverlay");onCancel();}
       else if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%btns.length;paint();}
       else if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+btns.length)%btns.length;paint();}
-      else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;rm("cpModalOverlay");onPick(k);}}
+      else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;settled=true;rm("cpModalOverlay");onPick(k);}}
       else if(/^[1-9]$/.test(e.key)){
         const n=parseInt(e.key,10)-1;
-        if(n>=0&&n<btns.length){e.preventDefault();rm("cpModalOverlay");onPick(n);}
+        if(n>=0&&n<btns.length){e.preventDefault();settled=true;rm("cpModalOverlay");onPick(n);}
       }
     });
   };
@@ -351,7 +355,18 @@
   window.cpUI=cpUI;
 
   const menu=(d,out)=>new Promise(r=>{
+    if(menuAbierto){r(null);return;}
+    menuAbierto=true;
+    let resolved=false;
+    const finish=val=>{
+      if(resolved)return;
+      resolved=true;
+      menuAbierto=false;
+      rm("cpModalOverlay");
+      r(val);
+    };
     const render=()=>{
+      if(resolved)return;
       const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render);
       const btns=[];
       d.modulos.forEach((m,i)=>{
@@ -360,7 +375,7 @@
         b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
         applyGlass(b,p,"16px",true);
         b.textContent=(i+1)+". "+m.nombre;
-        b.onclick=()=>{rm("cpModalOverlay");r(m);};
+        b.onclick=()=>finish(m);
         c.appendChild(b);
         btns.push(b);
       });
@@ -370,15 +385,15 @@
       lo.type="button";
       lo.style.cssText="background:none;border:none;color:"+p.danger+";font-weight:600;cursor:pointer;";
       lo.textContent="🔒 Cambiar clave";
-      lo.onclick=()=>{rm("cpModalOverlay");r(null);out();};
+      lo.onclick=()=>{finish(null);out();};
       const cl=document.createElement("button");
       cl.type="button";
       cl.style.cssText="background:none;border:none;color:"+p.mut+";font-weight:600;cursor:pointer;";
       cl.textContent="Cerrar";
-      cl.onclick=()=>{rm("cpModalOverlay");r(null);};
+      cl.onclick=()=>finish(null);
       f.append(lo,cl);
       c.appendChild(f);
-      bindListKeys(btns,()=>r(null),idx=>r(d.modulos[idx]));
+      bindListKeys(btns,()=>finish(null),idx=>finish(d.modulos[idx]));
     };
     render();
   });
@@ -429,11 +444,13 @@
           if(!ex||!ex.ok){await cpUI.aviso((ex&&ex.error)||"Error al cargar módulo","⚠️ Error de módulo");continue;}
           const AF=Object.getPrototypeOf(async function(){}).constructor;
           await new AF(ex.codigo)();
+          if(token!==sessionToken)return;
         }
       };
 
       goHomeFn=()=>{
         sessionToken++;
+        menuAbierto=false;
         runSession(sessionToken);
       };
 
@@ -441,6 +458,7 @@
     }catch(e){
       await cpUI.aviso(e.message,"⚠️ Error");
     }finally{
+      menuAbierto=false;
       ld.hide();
     }
   })();
