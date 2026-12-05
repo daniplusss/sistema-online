@@ -65,7 +65,7 @@
   const su=u=>P?P.createScriptURL(u):u;
 
   let activeKeyHandler=null;
-  let activeBackFn=null;
+  let goHomeFn=null;
   const clearKey=()=>{
     if(activeKeyHandler){
       window.removeEventListener("keydown",activeKeyHandler,true);
@@ -85,7 +85,6 @@
 
   const rm=id=>{
     clearKey();
-    if(id==="cpModalOverlay")activeBackFn=null;
     const e=document.getElementById(id);
     if(e&&e.parentNode)e.parentNode.removeChild(e);
   };
@@ -143,17 +142,12 @@
 
   const makeThemeBtn=p=>makePillBtn(tema==="light"?"🌙":"☀️","Cambiar entre blanco y negro",p,toggleTema);
 
-  const makeBackBtn=(p,onBack)=>{
-    const btn=makePillBtn("←","Retroceder",p,()=>{
-      const fn=onBack||activeBackFn;
-      rm("cpModalOverlay");
-      if(typeof fn==="function")fn();
-    });
-    btn.style.fontSize="14px";
-    return btn;
-  };
+  const makeHomeBtn=p=>makePillBtn("🏠","Ir al inicio del menú",p,()=>{
+    rm("cpModalOverlay");
+    if(typeof goHomeFn==="function")goHomeFn();
+  });
 
-  const mod=(t,s,w="410px",onRedraw=null,onBack=null)=>{
+  const mod=(t,s,w="410px",onRedraw=null)=>{
     rm("cpModalOverlay");
     const p=getPal();
     const ov=document.createElement("div");
@@ -184,7 +178,7 @@
       head.appendChild(m);
     }
 
-    left.append(makeBackBtn(p,onBack),head);
+    left.append(makeHomeBtn(p),head);
     top.append(left,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
@@ -207,7 +201,6 @@
   };
 
   const bindListKeys=(btns,onCancel,onPick)=>{
-    activeBackFn=typeof onCancel==="function"?onCancel:null;
     let idx=0;
     const paint=()=>{
       const p=getPal();
@@ -242,12 +235,13 @@
     paleta:()=>getPal(tema),
     setTema,
     toggleTema,
+    irInicio:()=>{rm("cpModalOverlay");if(typeof goHomeFn==="function")goHomeFn();},
     onTemaChange:fn=>{
       if(typeof fn==="function")listeners.push(fn);
     },
     aviso:(m,t="Aviso")=>new Promise(r=>{
       const render=()=>{
-        const{c,p}=mod(t,m,"370px",render,()=>r(1));
+        const{c,p}=mod(t,m,"370px",render);
         const b=document.createElement("button");
         b.type="button";
         b.style.cssText="align-self:flex-end;margin-top:4px;padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
@@ -264,7 +258,7 @@
     }),
     confirmar:(m,t="Confirmar")=>new Promise(r=>{
       const render=()=>{
-        const{c,p}=mod(t,m,"390px",render,()=>r(0));
+        const{c,p}=mod(t,m,"390px",render);
         const f=document.createElement("div");
         f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
         const no=document.createElement("button");
@@ -293,7 +287,7 @@
     texto:(m,v="",t="Ingresar dato")=>new Promise(r=>{
       let cur=v||"";
       const render=()=>{
-        const{c,p}=mod(t,m,"390px",render,()=>r(null));
+        const{c,p}=mod(t,m,"390px",render);
         const i=document.createElement("input");
         i.type="text";
         i.value=cur;
@@ -331,7 +325,7 @@
     }),
     elegir:(ops,t="Selecciona una opción",s="")=>new Promise(r=>{
       const render=()=>{
-        const{c,p}=mod(t,s,"420px",render,()=>r(null));
+        const{c,p}=mod(t,s,"420px",render);
         const btns=[];
         ops.forEach((o,i)=>{
           const b=document.createElement("button");
@@ -358,7 +352,7 @@
 
   const menu=(d,out)=>new Promise(r=>{
     const render=()=>{
-      const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render,()=>r(null));
+      const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render);
       const btns=[];
       d.modulos.forEach((m,i)=>{
         const b=document.createElement("button");
@@ -422,14 +416,28 @@
       ld.hide();
       if(!d||!d.ok){localStorage.removeItem("cp_suite_key");await cpUI.aviso((d&&d.error)||"Error de acceso","⚠️ Acceso denegado");return;}
       if(!d.modulos||!d.modulos.length){await cpUI.aviso("No tienes módulos habilitados.","⚠️ Sin módulos");return;}
-      const el=await menu(d,async()=>{localStorage.removeItem("cp_suite_key");await cpUI.aviso("Sesión cerrada.","✅ Sesión cerrada");});
-      if(!el)return;
-      ld.show("Cargando módulo "+el.nombre+"...");
-      const ex=await pedir({accion:"ejecutar",clave:k,modulo:el.id,deviceId:did});
-      ld.hide();
-      if(!ex||!ex.ok){await cpUI.aviso((ex&&ex.error)||"Error al cargar módulo","⚠️ Error de módulo");return;}
-      const AF=Object.getPrototypeOf(async function(){}).constructor;
-      await new AF(ex.codigo)();
+
+      let sessionToken=0;
+      const runSession=async(token)=>{
+        while(token===sessionToken){
+          const el=await menu(d,async()=>{localStorage.removeItem("cp_suite_key");await cpUI.aviso("Sesión cerrada.","✅ Sesión cerrada");});
+          if(!el||token!==sessionToken)return;
+          ld.show("Cargando módulo "+el.nombre+"...");
+          const ex=await pedir({accion:"ejecutar",clave:k,modulo:el.id,deviceId:did});
+          ld.hide();
+          if(token!==sessionToken)return;
+          if(!ex||!ex.ok){await cpUI.aviso((ex&&ex.error)||"Error al cargar módulo","⚠️ Error de módulo");continue;}
+          const AF=Object.getPrototypeOf(async function(){}).constructor;
+          await new AF(ex.codigo)();
+        }
+      };
+
+      goHomeFn=()=>{
+        sessionToken++;
+        runSession(sessionToken);
+      };
+
+      await runSession(sessionToken);
     }catch(e){
       await cpUI.aviso(e.message,"⚠️ Error");
     }finally{
