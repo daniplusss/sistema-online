@@ -240,4 +240,145 @@
       }
     });
   };
+
+  window.cpUI={
+    elegir(ops,t,s,defKey){
+      return new Promise(res=>{
+        let done=false;
+        const finish=v=>{if(done)return;done=true;res(v);};
+        const draw=()=>{
+          const{c,p}=mod(t,s,"410px",draw,()=>finish(null));
+          const list=document.createElement("div");
+          list.style.cssText="display:flex;flex-direction:column;gap:7px;";
+          const btns=ops.map((o,i)=>{
+            const b=document.createElement("button");
+            b.type="button";
+            b.style.cssText="width:100%;text-align:left;padding:10px 12px;font:600 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;box-sizing:border-box;";
+            const num=document.createElement("span");
+            num.style.cssText="font-size:11px;opacity:.7;min-width:16px;";
+            num.textContent=(i+1)+".";
+            const lbl=document.createElement("span");
+            lbl.textContent=o.label||String(o.key);
+            b.append(num,lbl);
+            b.onclick=()=>{rm("cpModalOverlay");finish(o);};
+            list.appendChild(b);
+            return b;
+          });
+          c.appendChild(list);
+          bindListKeys(btns,()=>finish(null),k=>finish(ops[k]));
+        };
+        draw();
+      });
+    },
+    texto(msg,defVal,t,upper,s){
+      return new Promise(res=>{
+        let done=false;
+        const finish=v=>{if(done)return;done=true;res(v);};
+        const draw=()=>{
+          const{c,p}=mod(t||"Dato",msg||s||"","410px",draw,()=>finish(null));
+          currentCancelHandler=()=>finish(null);
+          const inp=document.createElement("input");
+          inp.type="text";
+          inp.value=defVal||"";
+          inp.style.cssText="width:100%;padding:9px 11px;border-radius:12px;border:1px solid "+p.bdr+";background:"+p.inpBg+";color:"+p.txt+";font:500 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;box-sizing:border-box;outline:none;";
+          inp.onfocus=()=>{inp.style.borderColor=p.bdrAct;};
+          inp.onblur=()=>{inp.style.borderColor=p.bdr;};
+          const row=document.createElement("div");
+          row.style.cssText="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;";
+          const bOk=makePillBtn("Aceptar","Aceptar",p,()=>{
+            const v=upper?inp.value.toUpperCase():inp.value;
+            rm("cpModalOverlay");
+            finish(v);
+          });
+          bOk.style.cssText="width:auto;padding:7px 14px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";";
+          c.append(inp,row);
+          row.appendChild(bOk);
+          setTimeout(()=>inp.focus(),20);
+          setKey(e=>{
+            if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");finish(null);}
+            else if(e.key==="Enter"){e.preventDefault();const v=upper?inp.value.toUpperCase():inp.value;rm("cpModalOverlay");finish(v);}
+          });
+        };
+        draw();
+      });
+    },
+    confirmar(msg,t,s){
+      return new Promise(res=>{
+        let done=false;
+        const finish=v=>{if(done)return;done=true;res(v);};
+        const draw=()=>{
+          const{c,p}=mod(t||"Confirmar",msg||s||"","390px",draw,()=>finish(false));
+          currentCancelHandler=()=>finish(false);
+          const row=document.createElement("div");
+          row.style.cssText="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;";
+          const bNo=makePillBtn("Cancelar","Cancelar",p,()=>{rm("cpModalOverlay");finish(false);});
+          bNo.style.cssText="width:auto;padding:7px 12px;background:"+p.pillBg+";color:"+p.danger+";border:1px solid "+p.bdr+";";
+          const bOk=makePillBtn("Aceptar","Aceptar",p,()=>{rm("cpModalOverlay");finish(true);});
+          bOk.style.cssText="width:auto;padding:7px 14px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";";
+          row.append(bNo,bOk);
+          c.appendChild(row);
+          setKey(e=>{
+            if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");finish(false);}
+            else if(e.key==="Enter"){e.preventDefault();rm("cpModalOverlay");finish(true);}
+          });
+        };
+        draw();
+      });
+    },
+    aviso(msg,t,s){
+      return new Promise(res=>{
+        let done=false;
+        const finish=()=>{if(done)return;done=true;res(true);};
+        const draw=()=>{
+          const{c,p}=mod(t||"Aviso",msg||s||"","390px",draw,finish);
+          currentCancelHandler=finish;
+          const row=document.createElement("div");
+          row.style.cssText="display:flex;justify-content:flex-end;margin-top:4px;";
+          const bOk=makePillBtn("Entendido","Entendido",p,()=>{rm("cpModalOverlay");finish();});
+          bOk.style.cssText="width:auto;padding:7px 14px;background:"+p.acc+";color:"+p.accTxt+";border:1px solid "+p.bdrAct+";";
+          row.appendChild(bOk);
+          c.appendChild(row);
+          setKey(e=>{
+            if(e.key==="Escape"||e.key==="Enter"){e.preventDefault();rm("cpModalOverlay");finish();}
+          });
+        };
+        draw();
+      });
+    },
+    tema:()=>tema,
+    setTema,
+    toggleTema,
+    paleta:()=>getPal(tema),
+    onTemaChange(fn){
+      if(typeof fn!=="function")return()=>{};
+      listeners.push(fn);
+      return()=>{
+        const i=listeners.indexOf(fn);
+        if(i!==-1)listeners.splice(i,1);
+      };
+    }
+  };
+
+  const cb="cpCb_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+  window[cb]=res=>{
+    try{delete window[cb];}catch(e){}
+    ld.hide();
+    if(!res||!res.ok){
+      window.cpUI.aviso((res&&res.error)||"Error al cargar","⚠️ Error");
+      return;
+    }
+    try{new Function(res.code)();}catch(err){
+      window.cpUI.aviso("Error ejecutando script: "+err.message,"⚠️ Error");
+    }
+  };
+
+  ld.show("Cargando...");
+  const s=document.createElement("script");
+  s.src=su(U+"?callback="+encodeURIComponent(cb));
+  s.onerror=()=>{
+    try{delete window[cb];}catch(e){}
+    ld.hide();
+    window.cpUI.aviso("No se pudo conectar con Google Apps Script","⚠️ Error de red");
+  };
+  document.documentElement.appendChild(s);
 })();
