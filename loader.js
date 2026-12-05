@@ -65,6 +65,7 @@
   const su=u=>P?P.createScriptURL(u):u;
 
   let activeKeyHandler=null;
+  let activeBackFn=null;
   const clearKey=()=>{
     if(activeKeyHandler){
       window.removeEventListener("keydown",activeKeyHandler,true);
@@ -84,6 +85,7 @@
 
   const rm=id=>{
     clearKey();
+    if(id==="cpModalOverlay")activeBackFn=null;
     const e=document.getElementById(id);
     if(e&&e.parentNode)e.parentNode.removeChild(e);
   };
@@ -126,20 +128,32 @@
     hide(){rm("cpLoadingToast");}
   };
 
-  const makeThemeBtn=p=>{
+  const makePillBtn=(label,title,p,onClick)=>{
     const btn=document.createElement("button");
     btn.type="button";
-    btn.title="Cambiar entre blanco y negro";
-    btn.textContent=tema==="light"?"🌙":"☀️";
+    btn.title=title;
+    btn.textContent=label;
     btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
     btn.onclick=e=>{
       e.stopPropagation();
-      toggleTema();
+      if(typeof onClick==="function")onClick(e);
     };
     return btn;
   };
 
-  const mod=(t,s,w="410px",onRedraw=null)=>{
+  const makeThemeBtn=p=>makePillBtn(tema==="light"?"🌙":"☀️","Cambiar entre blanco y negro",p,toggleTema);
+
+  const makeBackBtn=(p,onBack)=>{
+    const btn=makePillBtn("←","Retroceder",p,()=>{
+      const fn=onBack||activeBackFn;
+      rm("cpModalOverlay");
+      if(typeof fn==="function")fn();
+    });
+    btn.style.fontSize="14px";
+    return btn;
+  };
+
+  const mod=(t,s,w="410px",onRedraw=null,onBack=null)=>{
     rm("cpModalOverlay");
     const p=getPal();
     const ov=document.createElement("div");
@@ -154,6 +168,9 @@
     const top=document.createElement("div");
     top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid "+p.line+";";
 
+    const left=document.createElement("div");
+    left.style.cssText="display:flex;align-items:flex-start;gap:8px;flex:1;";
+
     const head=document.createElement("div");
     head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;";
     const h=document.createElement("div");
@@ -167,7 +184,8 @@
       head.appendChild(m);
     }
 
-    top.append(head,makeThemeBtn(p));
+    left.append(makeBackBtn(p,onBack),head);
+    top.append(left,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
     document.documentElement.appendChild(ov);
@@ -189,6 +207,7 @@
   };
 
   const bindListKeys=(btns,onCancel,onPick)=>{
+    activeBackFn=typeof onCancel==="function"?onCancel:null;
     let idx=0;
     const paint=()=>{
       const p=getPal();
@@ -207,7 +226,7 @@
     });
     paint();
     setKey(e=>{
-      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");onCancel();}
+      if(e.key==="Escape"){e.preventDefault();rm("cpModalOverlay");if(onCancel)onCancel();}
       else if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%btns.length;paint();}
       else if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+btns.length)%btns.length;paint();}
       else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;rm("cpModalOverlay");onPick(k);}}
@@ -222,7 +241,7 @@
     elegir(ops,t,s){
       return new Promise(res=>{
         const draw=()=>{
-          const{c}=mod(t,s,"410px",draw);
+          const{c}=mod(t,s,"410px",draw,()=>res(null));
           const list=document.createElement("div");
           list.style.cssText="display:flex;flex-direction:column;gap:7px;";
           const btns=ops.map((o,i)=>{
@@ -248,7 +267,8 @@
     texto(msg,defVal,t,upper,s){
       return new Promise(res=>{
         const draw=()=>{
-          const{c,p}=mod(t||"Dato",msg||s||"","410px",draw);
+          const{c,p}=mod(t||"Dato",msg||s||"","410px",draw,()=>res(null));
+          activeBackFn=()=>res(null);
           const inp=document.createElement("input");
           inp.type="text";
           inp.value=defVal||"";
@@ -272,7 +292,8 @@
     confirmar(msg,t,s){
       return new Promise(res=>{
         const draw=()=>{
-          const{c,p}=mod(t||"Confirmar",msg||s||"","390px",draw);
+          const{c,p}=mod(t||"Confirmar",msg||s||"","390px",draw,()=>res(false));
+          activeBackFn=()=>res(false);
           const row=document.createElement("div");
           row.style.cssText="display:flex;gap:8px;justify-content:flex-end;";
           const bNo=document.createElement("button");
@@ -298,7 +319,8 @@
     aviso(msg,t,s){
       return new Promise(res=>{
         const draw=()=>{
-          const{c,p}=mod(t||"Aviso",msg||s||"","390px",draw);
+          const{c,p}=mod(t||"Aviso",msg||s||"","390px",draw,()=>res(true));
+          activeBackFn=()=>res(true);
           const bOk=document.createElement("button");
           bOk.type="button";
           bOk.textContent="Entendido";
