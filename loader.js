@@ -11,45 +11,51 @@
 
   const getPal=(m=tema)=>m==="dark"?{
     mode:"dark",
-    glass:"rgba(15,23,42,0.84)",
-    card:"rgba(30,41,59,0.72)",
+    boxBg:"rgba(22,26,38,0.82)",
+    cardBg:"rgba(38,44,64,0.68)",
     cardActive:"rgba(59,130,246,0.28)",
-    input:"rgba(15,23,42,0.82)",
-    text:"#f8fafc",
-    muted:"#94a3b8",
-    border:"rgba(255,255,255,0.20)",
-    borderActive:"#60a5fa",
-    accent:"#3b82f6",
-    accentText:"#ffffff",
+    inpBg:"rgba(15,18,28,0.82)",
+    txt:"#f8fafc",
+    sub:"#cbd5e1",
+    mut:"#94a3b8",
+    bdr:"rgba(255,255,255,0.18)",
+    line:"rgba(255,255,255,0.10)",
+    bdrAct:"#60a5fa",
+    acc:"rgba(59,130,246,0.90)",
+    accTxt:"#ffffff",
+    pillBg:"rgba(255,255,255,0.12)",
     danger:"#f87171",
-    shadow:"0 18px 40px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.16)",
-    cardShadow:"0 4px 12px rgba(0,0,0,0.22),inset 0 1px 0 rgba(255,255,255,0.10)"
+    boxShadow:"0 20px 50px rgba(0,0,0,0.48),inset 0 1px 0 rgba(255,255,255,0.18)",
+    cardShadow:"0 6px 18px rgba(0,0,0,0.25),inset 0 1px 0 rgba(255,255,255,0.10)"
   }:{
     mode:"light",
-    glass:"rgba(248,250,255,0.86)",
-    card:"rgba(255,255,255,0.76)",
-    cardActive:"rgba(219,234,254,0.92)",
-    input:"rgba(255,255,255,0.92)",
-    text:"#0f172a",
-    muted:"#475569",
-    border:"rgba(255,255,255,0.92)",
-    borderActive:"#2563eb",
-    accent:"#2563eb",
-    accentText:"#ffffff",
+    boxBg:"rgba(248,250,255,0.78)",
+    cardBg:"rgba(255,255,255,0.62)",
+    cardActive:"rgba(219,234,254,0.90)",
+    inpBg:"rgba(255,255,255,0.82)",
+    txt:"#141824",
+    sub:"#0f172a",
+    mut:"#64748b",
+    bdr:"rgba(255,255,255,0.85)",
+    line:"rgba(15,23,42,0.08)",
+    bdrAct:"#3b82f6",
+    acc:"rgba(59,130,246,0.88)",
+    accTxt:"#ffffff",
+    pillBg:"rgba(255,255,255,0.75)",
     danger:"#dc2626",
-    shadow:"0 18px 40px rgba(15,23,42,0.16),inset 0 1px 0 rgba(255,255,255,0.98)",
-    cardShadow:"0 4px 12px rgba(15,23,42,0.05),inset 0 1px 0 rgba(255,255,255,0.92)"
+    boxShadow:"0 20px 50px rgba(15,23,42,0.18),inset 0 1px 0 rgba(255,255,255,0.95)",
+    cardShadow:"0 6px 18px rgba(15,23,42,0.05),inset 0 1px 0 rgba(255,255,255,0.88)"
   };
 
-  const applyGlass=(el,pal,radius="14px",isCard=false)=>{
+  const applyGlass=(el,p,rad="24px",isCard=false)=>{
     if(!el)return;
-    el.style.background=isCard?pal.card:pal.glass;
-    el.style.color=pal.text;
-    el.style.border=`1px solid ${pal.border}`;
-    el.style.borderRadius=radius;
-    el.style.boxShadow=isCard?pal.cardShadow:pal.shadow;
-    el.style.webkitBackdropFilter=isCard?"blur(10px) saturate(150%)":"blur(18px) saturate(175%)";
-    el.style.backdropFilter=isCard?"blur(10px) saturate(150%)":"blur(18px) saturate(175%)";
+    el.style.background=isCard?p.cardBg:p.boxBg;
+    el.style.color=p.txt;
+    el.style.border="1px solid "+p.bdr;
+    el.style.borderRadius=rad;
+    el.style.boxShadow=isCard?p.cardShadow:p.boxShadow;
+    el.style.webkitBackdropFilter=isCard?"blur(12px) saturate(160%)":"blur(24px) saturate(180%)";
+    el.style.backdropFilter=isCard?"blur(12px) saturate(160%)":"blur(24px) saturate(180%)";
   };
 
   let P=null;
@@ -82,20 +88,20 @@
     if(e&&e.parentNode)e.parentNode.removeChild(e);
   };
 
-  const syncToastTheme=()=>{
+  const syncToast=()=>{
     const d=document.getElementById("cpLoadingToast");
     if(!d)return;
-    const pal=getPal();
-    applyGlass(d,pal,"14px",false);
+    const p=getPal();
+    applyGlass(d,p,"16px",false);
     const dot=d.querySelector("[data-cp-dot]");
-    if(dot)dot.style.background=pal.accent;
+    if(dot)dot.style.background=p.bdrAct;
   };
 
-  const setTema=(nuevo)=>{
+  const setTema=nuevo=>{
     if(nuevo!=="light"&&nuevo!=="dark")return;
     tema=nuevo;
     try{localStorage.setItem(TKEY,tema);}catch(e){}
-    syncToastTheme();
+    syncToast();
     listeners.forEach(fn=>{try{fn(tema,getPal(tema));}catch(e){}});
   };
 
@@ -104,14 +110,14 @@
   const ld={
     show(m){
       this.hide();
-      const pal=getPal();
+      const p=getPal();
       const d=document.createElement("div");
       d.id="cpLoadingToast";
-      d.style.cssText="position:fixed;top:16px;right:16px;z-index:2147483647;padding:10px 15px;font:600 13px -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;display:flex;align-items:center;gap:10px;pointer-events:none;";
-      applyGlass(d,pal,"14px",false);
+      d.style.cssText="position:fixed;top:16px;right:16px;z-index:2147483647;padding:10px 15px;font:600 13px -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;display:flex;align-items:center;gap:10px;pointer-events:none;";
+      applyGlass(d,p,"16px",false);
       const dot=document.createElement("span");
       dot.setAttribute("data-cp-dot","1");
-      dot.style.cssText=`width:10px;height:10px;border-radius:999px;background:${pal.accent};display:inline-block;flex-shrink:0;`;
+      dot.style.cssText="width:10px;height:10px;border-radius:999px;background:"+p.bdrAct+";display:inline-block;flex-shrink:0;";
       const txt=document.createElement("span");
       txt.textContent=m||"Cargando...";
       d.append(dot,txt);
@@ -120,13 +126,12 @@
     hide(){rm("cpLoadingToast");}
   };
 
-  const makeThemeBtn=()=>{
-    const pal=getPal();
+  const makeThemeBtn=p=>{
     const btn=document.createElement("button");
     btn.type="button";
-    btn.title="Alternar tema claro / oscuro";
+    btn.title="Cambiar entre blanco y negro";
     btn.textContent=tema==="light"?"🌙":"☀️";
-    btn.style.cssText=`width:32px;height:32px;border-radius:999px;border:1px solid ${pal.border};background:${pal.card};color:${pal.text};font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;`;
+    btn.style.cssText="width:30px;height:30px;border-radius:999px;background:"+p.pillBg+";color:"+p.sub+";border:1px solid "+p.bdr+";font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(15,23,42,0.08);";
     btn.onclick=e=>{
       e.stopPropagation();
       toggleTema();
@@ -134,42 +139,39 @@
     return btn;
   };
 
-  const mod=(t,s,w="390px",onRedraw=null)=>{
+  const mod=(t,s,w="410px",onRedraw=null)=>{
     rm("cpModalOverlay");
-    const pal=getPal();
+    const p=getPal();
     const ov=document.createElement("div");
     ov.id="cpModalOverlay";
     ov.tabIndex=-1;
-    ov.style.cssText="position:fixed;inset:0;z-index:2147483646;background:transparent;display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;";
+    ov.style.cssText="position:fixed;inset:0;z-index:2147483646;background:transparent;display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;font-size:13px;";
+
     const c=document.createElement("div");
-    c.style.cssText=`width:100%;max-width:${w};padding:18px;max-height:85vh;display:flex;flex-direction:column;gap:8px;overflow-y:auto;box-sizing:border-box;`;
-    applyGlass(c,pal,"22px",false);
+    c.style.cssText="width:100%;max-width:"+w+";padding:18px;max-height:86vh;display:flex;flex-direction:column;gap:10px;overflow-y:auto;box-sizing:border-box;";
+    applyGlass(c,p,"24px",false);
 
     const top=document.createElement("div");
-    top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;";
+    top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid "+p.line+";";
 
-    const headBox=document.createElement("div");
-    headBox.style.cssText="display:flex;flex-direction:column;gap:3px;flex:1;";
+    const head=document.createElement("div");
+    head.style.cssText="display:flex;flex-direction:column;gap:2px;flex:1;";
     const h=document.createElement("div");
-    h.style.cssText="font-size:15px;font-weight:700;letter-spacing:-0.2px;";
+    h.style.cssText="font-size:15px;font-weight:700;letter-spacing:-0.2px;color:"+p.sub+";";
     h.textContent=t||"";
-    headBox.appendChild(h);
+    head.appendChild(h);
     if(s){
       const m=document.createElement("div");
-      m.style.cssText=`font-size:12px;color:${pal.muted};white-space:pre-line;`;
+      m.style.cssText="font-size:11.5px;color:"+p.mut+";white-space:pre-line;";
       m.textContent=s;
-      headBox.appendChild(m);
+      head.appendChild(m);
     }
 
-    top.append(headBox,makeThemeBtn());
+    top.append(head,makeThemeBtn(p));
     c.appendChild(top);
     ov.appendChild(c);
     document.documentElement.appendChild(ov);
 
-    const unsub=()=>{
-      const idx=listeners.indexOf(redrawHandler);
-      if(idx!==-1)listeners.splice(idx,1);
-    };
     const redrawHandler=()=>{
       if(!document.getElementById("cpModalOverlay"))return;
       if(typeof onRedraw==="function")onRedraw();
@@ -177,21 +179,25 @@
     if(typeof onRedraw==="function")listeners.push(redrawHandler);
 
     const origRemove=ov.remove.bind(ov);
-    ov.remove=()=>{unsub();origRemove();};
+    ov.remove=()=>{
+      const idx=listeners.indexOf(redrawHandler);
+      if(idx!==-1)listeners.splice(idx,1);
+      origRemove();
+    };
 
-    return{ov,c,pal};
+    return{ov,c,p};
   };
 
-  const bindListKeys=(btns,onCancel,onPick,getPalFn=getPal)=>{
+  const bindListKeys=(btns,onCancel,onPick)=>{
     let idx=0;
     const paint=()=>{
-      const pal=getPalFn();
+      const p=getPal();
       btns.forEach((b,i)=>{
         const active=i===idx;
-        applyGlass(b,pal,"14px",true);
-        b.style.borderColor=active?pal.borderActive:pal.border;
-        b.style.background=active?pal.cardActive:pal.card;
-        b.style.outline=active?`2px solid ${pal.borderActive}`:"none";
+        applyGlass(b,p,"16px",true);
+        b.style.background=active?p.cardActive:p.cardBg;
+        b.style.borderColor=active?p.bdrAct:p.bdr;
+        b.style.outline=active?"2px solid "+p.bdrAct:"none";
       });
       if(btns[idx])btns[idx].focus({preventScroll:true});
     };
@@ -210,7 +216,6 @@
         if(n>=0&&n<btns.length){e.preventDefault();rm("cpModalOverlay");onPick(n);}
       }
     });
-    return paint;
   };
 
   const cpUI={
@@ -223,10 +228,10 @@
     },
     aviso:(m,t="Aviso")=>new Promise(r=>{
       const render=()=>{
-        const{c,pal}=mod(t,m,"360px",render);
+        const{c,p}=mod(t,m,"370px",render);
         const b=document.createElement("button");
         b.type="button";
-        b.style.cssText=`align-self:flex-end;margin-top:8px;padding:8px 16px;border-radius:12px;border:1px solid ${pal.border};background:${pal.accent};color:${pal.accentText};font-size:13px;font-weight:600;cursor:pointer;`;
+        b.style.cssText="align-self:flex-end;margin-top:4px;padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
         b.textContent="Aceptar";
         const done=()=>{rm("cpModalOverlay");r(1);};
         b.onclick=done;
@@ -240,17 +245,17 @@
     }),
     confirmar:(m,t="Confirmar")=>new Promise(r=>{
       const render=()=>{
-        const{c,pal}=mod(t,m,"380px",render);
+        const{c,p}=mod(t,m,"390px",render);
         const f=document.createElement("div");
-        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;";
+        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
         const no=document.createElement("button");
         no.type="button";
-        no.style.cssText="padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;";
-        applyGlass(no,pal,"12px",true);
+        no.style.cssText="padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;";
+        applyGlass(no,p,"14px",true);
         no.textContent="Cancelar";
         const si=document.createElement("button");
         si.type="button";
-        si.style.cssText=`padding:8px 14px;border-radius:12px;border:1px solid ${pal.border};background:${pal.accent};color:${pal.accentText};font-size:13px;font-weight:600;cursor:pointer;`;
+        si.style.cssText="padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
         si.textContent="Aceptar";
         const cancel=()=>{rm("cpModalOverlay");r(0);};
         const accept=()=>{rm("cpModalOverlay");r(1);};
@@ -267,24 +272,26 @@
       render();
     }),
     texto:(m,v="",t="Ingresar dato")=>new Promise(r=>{
-      let currentVal=v||"";
+      let cur=v||"";
       const render=()=>{
-        const{c,pal}=mod(t,m,"380px",render);
+        const{c,p}=mod(t,m,"390px",render);
         const i=document.createElement("input");
         i.type="text";
-        i.value=currentVal;
-        i.style.cssText=`width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid ${pal.border};background:${pal.input};color:${pal.text};font-size:13px;font-weight:600;outline:none;`;
-        i.oninput=()=>{currentVal=i.value;};
+        i.value=cur;
+        i.style.cssText="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:12px;border:1px solid "+p.bdr+";background:"+p.inpBg+";color:"+p.sub+";font-size:13px;font-weight:600;outline:none;";
+        i.oninput=()=>{cur=i.value;};
+        i.onfocus=()=>{i.style.borderColor=p.bdrAct;};
+        i.onblur=()=>{i.style.borderColor=p.bdr;};
         const f=document.createElement("div");
-        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;";
+        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
         const no=document.createElement("button");
         no.type="button";
-        no.style.cssText="padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;";
-        applyGlass(no,pal,"12px",true);
+        no.style.cssText="padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;";
+        applyGlass(no,p,"14px",true);
         no.textContent="Cancelar";
         const ok=document.createElement("button");
         ok.type="button";
-        ok.style.cssText=`padding:8px 14px;border-radius:12px;border:1px solid ${pal.border};background:${pal.accent};color:${pal.accentText};font-size:13px;font-weight:600;cursor:pointer;`;
+        ok.style.cssText="padding:9px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);background:"+p.acc+";color:"+p.accTxt+";font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(59,130,246,0.25);";
         ok.textContent="Aceptar";
         const cancel=()=>{rm("cpModalOverlay");r(null);};
         const submit=()=>{const val=i.value.trim();rm("cpModalOverlay");r(val);};
@@ -305,13 +312,13 @@
     }),
     elegir:(ops,t="Selecciona una opción",s="")=>new Promise(r=>{
       const render=()=>{
-        const{c,pal}=mod(t,s,"410px",render);
+        const{c,p}=mod(t,s,"420px",render);
         const btns=[];
         ops.forEach((o,i)=>{
           const b=document.createElement("button");
           b.type="button";
           b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
-          applyGlass(b,pal,"14px",true);
+          applyGlass(b,p,"16px",true);
           b.textContent=(o.key||i+1)+". "+o.label;
           b.onclick=()=>{rm("cpModalOverlay");r(o);};
           c.appendChild(b);
@@ -319,7 +326,7 @@
         });
         const x=document.createElement("button");
         x.type="button";
-        x.style.cssText=`align-self:flex-end;background:none;border:none;color:${pal.muted};font-size:12px;font-weight:600;cursor:pointer;`;
+        x.style.cssText="align-self:flex-end;background:none;border:none;color:"+p.mut+";font-size:12px;font-weight:600;cursor:pointer;";
         x.textContent="Cancelar";
         x.onclick=()=>{rm("cpModalOverlay");r(null);};
         c.appendChild(x);
@@ -332,28 +339,28 @@
 
   const menu=(d,out)=>new Promise(r=>{
     const render=()=>{
-      const{c,pal}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"370px",render);
+      const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render);
       const btns=[];
       d.modulos.forEach((m,i)=>{
         const b=document.createElement("button");
         b.type="button";
         b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
-        applyGlass(b,pal,"14px",true);
+        applyGlass(b,p,"16px",true);
         b.textContent=(i+1)+". "+m.nombre;
         b.onclick=()=>{rm("cpModalOverlay");r(m);};
         c.appendChild(b);
         btns.push(b);
       });
       const f=document.createElement("div");
-      f.style.cssText="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;";
+      f.style.cssText="display:flex;justify-content:space-between;margin-top:4px;padding-top:8px;border-top:1px solid "+p.line+";font-size:12px;";
       const lo=document.createElement("button");
       lo.type="button";
-      lo.style.cssText=`background:none;border:none;color:${pal.danger};font-weight:600;cursor:pointer;`;
+      lo.style.cssText="background:none;border:none;color:"+p.danger+";font-weight:600;cursor:pointer;";
       lo.textContent="🔒 Cambiar clave";
       lo.onclick=()=>{rm("cpModalOverlay");r(null);out();};
       const cl=document.createElement("button");
       cl.type="button";
-      cl.style.cssText=`background:none;border:none;color:${pal.muted};font-weight:600;cursor:pointer;`;
+      cl.style.cssText="background:none;border:none;color:"+p.mut+";font-weight:600;cursor:pointer;";
       cl.textContent="Cerrar";
       cl.onclick=()=>{rm("cpModalOverlay");r(null);};
       f.append(lo,cl);
