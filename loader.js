@@ -1,5 +1,59 @@
 (function(){
   const U="https://script.google.com/macros/s/AKfycby8tC6_6bzxYb5GWzyB6NJN5eRsFJtWNsf61XlHrLbeVN4N8dHh0Oj0OJQxVSh612vy/exec";
+  const TKEY="cpTheme";
+  const listeners=[];
+
+  let tema="light";
+  try{
+    const saved=localStorage.getItem(TKEY);
+    if(saved==="dark"||saved==="light")tema=saved;
+  }catch(e){}
+
+  const getPal=(m=tema)=>m==="dark"?{
+    mode:"dark",
+    glass:"rgba(15,23,42,0.78)",
+    card:"rgba(30,41,59,0.62)",
+    cardActive:"rgba(59,130,246,0.24)",
+    input:"rgba(15,23,42,0.75)",
+    text:"#f8fafc",
+    muted:"#94a3b8",
+    border:"rgba(255,255,255,0.18)",
+    borderActive:"#60a5fa",
+    accent:"#3b82f6",
+    accentText:"#ffffff",
+    danger:"#f87171",
+    backdrop:"rgba(2,6,23,0.45)",
+    shadow:"0 22px 50px rgba(0,0,0,0.52),inset 0 1px 0 rgba(255,255,255,0.16)",
+    cardShadow:"0 6px 18px rgba(0,0,0,0.28),inset 0 1px 0 rgba(255,255,255,0.10)"
+  }:{
+    mode:"light",
+    glass:"rgba(248,250,255,0.80)",
+    card:"rgba(255,255,255,0.68)",
+    cardActive:"rgba(219,234,254,0.88)",
+    input:"rgba(255,255,255,0.88)",
+    text:"#0f172a",
+    muted:"#475569",
+    border:"rgba(255,255,255,0.92)",
+    borderActive:"#2563eb",
+    accent:"#2563eb",
+    accentText:"#ffffff",
+    danger:"#dc2626",
+    backdrop:"rgba(15,23,42,0.28)",
+    shadow:"0 22px 50px rgba(15,23,42,0.18),inset 0 1px 0 rgba(255,255,255,0.98)",
+    cardShadow:"0 6px 18px rgba(15,23,42,0.06),inset 0 1px 0 rgba(255,255,255,0.92)"
+  };
+
+  const applyGlass=(el,pal,radius="14px",isCard=false)=>{
+    if(!el)return;
+    el.style.background=isCard?pal.card:pal.glass;
+    el.style.color=pal.text;
+    el.style.border=`1px solid ${pal.border}`;
+    el.style.borderRadius=radius;
+    el.style.boxShadow=isCard?pal.cardShadow:pal.shadow;
+    el.style.webkitBackdropFilter=isCard?"blur(14px) saturate(160%)":"blur(24px) saturate(185%)";
+    el.style.backdropFilter=isCard?"blur(14px) saturate(160%)":"blur(24px) saturate(185%)";
+  };
+
   let P=null;
   if(window.trustedTypes&&trustedTypes.createPolicy){
     try{P=trustedTypes.createPolicy("cpJsonpPolicy",{createScriptURL:u=>u});}catch(e){}
@@ -30,14 +84,36 @@
     if(e&&e.parentNode)e.parentNode.removeChild(e);
   };
 
+  const syncToastTheme=()=>{
+    const d=document.getElementById("cpLoadingToast");
+    if(!d)return;
+    const pal=getPal();
+    applyGlass(d,pal,"14px",false);
+    const dot=d.querySelector("[data-cp-dot]");
+    if(dot)dot.style.background=pal.accent;
+  };
+
+  const setTema=(nuevo)=>{
+    if(nuevo!=="light"&&nuevo!=="dark")return;
+    tema=nuevo;
+    try{localStorage.setItem(TKEY,tema);}catch(e){}
+    syncToastTheme();
+    listeners.forEach(fn=>{try{fn(tema,getPal(tema));}catch(e){}});
+  };
+
+  const toggleTema=()=>setTema(tema==="light"?"dark":"light");
+
   const ld={
     show(m){
       this.hide();
+      const pal=getPal();
       const d=document.createElement("div");
       d.id="cpLoadingToast";
-      d.style.cssText="position:fixed;top:16px;right:16px;z-index:2147483647;background:#fff;color:#0f172a;padding:10px 14px;border-radius:10px;font:600 13px system-ui,sans-serif;box-shadow:0 10px 25px rgba(15,23,42,.16);border:1px solid #cbd5e1;display:flex;align-items:center;gap:10px;pointer-events:none;";
+      d.style.cssText="position:fixed;top:16px;right:16px;z-index:2147483647;padding:10px 15px;font:600 13px -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;display:flex;align-items:center;gap:10px;pointer-events:none;";
+      applyGlass(d,pal,"14px",false);
       const dot=document.createElement("span");
-      dot.style.cssText="width:10px;height:10px;border-radius:999px;background:#2563eb;display:inline-block;flex-shrink:0;";
+      dot.setAttribute("data-cp-dot","1");
+      dot.style.cssText=`width:10px;height:10px;border-radius:999px;background:${pal.accent};display:inline-block;flex-shrink:0;`;
       const txt=document.createElement("span");
       txt.textContent=m||"Cargando...";
       d.append(dot,txt);
@@ -46,37 +122,78 @@
     hide(){rm("cpLoadingToast");}
   };
 
-  const mod=(t,s,w="380px")=>{
+  const makeThemeBtn=()=>{
+    const pal=getPal();
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.title="Alternar tema claro / oscuro";
+    btn.textContent=tema==="light"?"🌙":"☀️";
+    btn.style.cssText=`width:32px;height:32px;border-radius:999px;border:1px solid ${pal.border};background:${pal.card};color:${pal.text};font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;`;
+    btn.onclick=e=>{
+      e.stopPropagation();
+      toggleTema();
+    };
+    return btn;
+  };
+
+  const mod=(t,s,w="390px",onRedraw=null)=>{
     rm("cpModalOverlay");
+    const pal=getPal();
     const ov=document.createElement("div");
     ov.id="cpModalOverlay";
     ov.tabIndex=-1;
-    ov.style.cssText="position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;";
+    ov.style.cssText=`position:fixed;inset:0;z-index:2147483646;background:${pal.backdrop};-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;`;
     const c=document.createElement("div");
-    c.style.cssText=`width:100%;max-width:${w};background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;padding:18px;box-shadow:0 20px 45px rgba(15,23,42,.22);max-height:85vh;display:flex;flex-direction:column;gap:8px;overflow-y:auto;`;
+    c.style.cssText=`width:100%;max-width:${w};padding:18px;max-height:85vh;display:flex;flex-direction:column;gap:8px;overflow-y:auto;box-sizing:border-box;`;
+    applyGlass(c,pal,"22px",false);
+
+    const top=document.createElement("div");
+    top.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;";
+
+    const headBox=document.createElement("div");
+    headBox.style.cssText="display:flex;flex-direction:column;gap:3px;flex:1;";
     const h=document.createElement("div");
-    h.style.cssText="font-size:15px;font-weight:700;";
+    h.style.cssText="font-size:15px;font-weight:700;letter-spacing:-0.2px;";
     h.textContent=t||"";
-    c.appendChild(h);
+    headBox.appendChild(h);
     if(s){
       const m=document.createElement("div");
-      m.style.cssText="font-size:12px;color:#64748b;white-space:pre-line;";
+      m.style.cssText=`font-size:12px;color:${pal.muted};white-space:pre-line;`;
       m.textContent=s;
-      c.appendChild(m);
+      headBox.appendChild(m);
     }
+
+    top.append(headBox,makeThemeBtn());
+    c.appendChild(top);
     ov.appendChild(c);
     document.documentElement.appendChild(ov);
-    return{ov,c};
+
+    const unsub=()=>{
+      const idx=listeners.indexOf(redrawHandler);
+      if(idx!==-1)listeners.splice(idx,1);
+    };
+    const redrawHandler=()=>{
+      if(!document.getElementById("cpModalOverlay"))return;
+      if(typeof onRedraw==="function")onRedraw();
+    };
+    if(typeof onRedraw==="function")listeners.push(redrawHandler);
+
+    const origRemove=ov.remove.bind(ov);
+    ov.remove=()=>{unsub();origRemove();};
+
+    return{ov,c,pal};
   };
 
-  const bindListKeys=(btns,onCancel,onPick)=>{
+  const bindListKeys=(btns,onCancel,onPick,getPalFn=getPal)=>{
     let idx=0;
     const paint=()=>{
+      const pal=getPalFn();
       btns.forEach((b,i)=>{
         const active=i===idx;
-        b.style.borderColor=active?"#2563eb":"#cbd5e1";
-        b.style.background=active?"#eff6ff":"#f8fafc";
-        b.style.outline=active?"2px solid rgba(37,99,235,.25)":"none";
+        applyGlass(b,pal,"14px",true);
+        b.style.borderColor=active?pal.borderActive:pal.border;
+        b.style.background=active?pal.cardActive:pal.card;
+        b.style.outline=active?`2px solid ${pal.borderActive}`:"none";
       });
       if(btns[idx])btns[idx].focus({preventScroll:true});
     };
@@ -95,128 +212,157 @@
         if(n>=0&&n<btns.length){e.preventDefault();rm("cpModalOverlay");onPick(n);}
       }
     });
+    return paint;
   };
 
   const cpUI={
+    tema:()=>tema,
+    paleta:()=>getPal(tema),
+    setTema,
+    toggleTema,
+    onTemaChange:fn=>{
+      if(typeof fn==="function")listeners.push(fn);
+    },
     aviso:(m,t="Aviso")=>new Promise(r=>{
-      const{c}=mod(t,m,"360px");
-      const b=document.createElement("button");
-      b.type="button";
-      b.style.cssText="align-self:flex-end;margin-top:8px;padding:8px 16px;border-radius:9px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
-      b.textContent="Aceptar";
-      const done=()=>{rm("cpModalOverlay");r(1);};
-      b.onclick=done;
-      c.appendChild(b);
-      setTimeout(()=>b.focus({preventScroll:true}),15);
-      setKey(e=>{
-        if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();done();}
-      });
-    }),
-    confirmar:(m,t="Confirmar")=>new Promise(r=>{
-      const{c}=mod(t,m,"380px");
-      const f=document.createElement("div");
-      f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;";
-      const no=document.createElement("button");
-      no.type="button";
-      no.style.cssText="padding:8px 14px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;";
-      no.textContent="Cancelar";
-      const si=document.createElement("button");
-      si.type="button";
-      si.style.cssText="padding:8px 14px;border-radius:9px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
-      si.textContent="Aceptar";
-      const cancel=()=>{rm("cpModalOverlay");r(0);};
-      const accept=()=>{rm("cpModalOverlay");r(1);};
-      no.onclick=cancel;
-      si.onclick=accept;
-      f.append(no,si);
-      c.appendChild(f);
-      setTimeout(()=>si.focus({preventScroll:true}),15);
-      setKey(e=>{
-        if(e.key==="Escape"){e.preventDefault();cancel();}
-        else if(e.key==="Enter"){e.preventDefault();accept();}
-      });
-    }),
-    texto:(m,v="",t="Ingresar dato")=>new Promise(r=>{
-      const{c}=mod(t,m,"380px");
-      const i=document.createElement("input");
-      i.type="text";
-      i.value=v||"";
-      i.style.cssText="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;";
-      const f=document.createElement("div");
-      f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;";
-      const no=document.createElement("button");
-      no.type="button";
-      no.style.cssText="padding:8px 14px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;";
-      no.textContent="Cancelar";
-      const ok=document.createElement("button");
-      ok.type="button";
-      ok.style.cssText="padding:8px 14px;border-radius:9px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;";
-      ok.textContent="Aceptar";
-      const cancel=()=>{rm("cpModalOverlay");r(null);};
-      const submit=()=>{const val=i.value.trim();rm("cpModalOverlay");r(val);};
-      no.onclick=cancel;
-      ok.onclick=submit;
-      f.append(no,ok);
-      c.append(i,f);
-      setTimeout(()=>{
-        i.focus({preventScroll:true});
-        i.select();
-      },20);
-      setKey(e=>{
-        if(e.key==="Escape"){e.preventDefault();cancel();}
-        else if(e.key==="Enter"&&document.activeElement!==no){e.preventDefault();submit();}
-      });
-    }),
-    elegir:(ops,t="Selecciona una opción",s="")=>new Promise(r=>{
-      const{c}=mod(t,s,"410px");
-      const btns=[];
-      ops.forEach((o,i)=>{
+      const render=()=>{
+        const{c,pal}=mod(t,m,"360px",render);
         const b=document.createElement("button");
         b.type="button";
-        b.style.cssText="width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;";
-        b.textContent=(o.key||i+1)+". "+o.label;
-        b.onclick=()=>{rm("cpModalOverlay");r(o);};
+        b.style.cssText=`align-self:flex-end;margin-top:8px;padding:8px 16px;border-radius:12px;border:1px solid ${pal.border};background:${pal.accent};color:${pal.accentText};font-size:13px;font-weight:600;cursor:pointer;`;
+        b.textContent="Aceptar";
+        const done=()=>{rm("cpModalOverlay");r(1);};
+        b.onclick=done;
         c.appendChild(b);
-        btns.push(b);
-      });
-      const x=document.createElement("button");
-      x.type="button";
-      x.style.cssText="align-self:flex-end;background:none;border:none;color:#64748b;font-size:12px;font-weight:600;cursor:pointer;";
-      x.textContent="Cancelar";
-      x.onclick=()=>{rm("cpModalOverlay");r(null);};
-      c.appendChild(x);
-      bindListKeys(btns,()=>r(null),idx=>r(ops[idx]));
+        setTimeout(()=>b.focus({preventScroll:true}),15);
+        setKey(e=>{
+          if(e.key==="Enter"||e.key==="Escape"){e.preventDefault();done();}
+        });
+      };
+      render();
+    }),
+    confirmar:(m,t="Confirmar")=>new Promise(r=>{
+      const render=()=>{
+        const{c,pal}=mod(t,m,"380px",render);
+        const f=document.createElement("div");
+        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;";
+        const no=document.createElement("button");
+        no.type="button";
+        no.style.cssText=`padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;`;
+        applyGlass(no,pal,"12px",true);
+        no.textContent="Cancelar";
+        const si=document.createElement("button");
+        si.type="button";
+        si.style.cssText=`padding:8px 14px;border-radius:12px;border:1px solid ${pal.border};background:${pal.accent};color:${pal.accentText};font-size:13px;font-weight:600;cursor:pointer;`;
+        si.textContent="Aceptar";
+        const cancel=()=>{rm("cpModalOverlay");r(0);};
+        const accept=()=>{rm("cpModalOverlay");r(1);};
+        no.onclick=cancel;
+        si.onclick=accept;
+        f.append(no,si);
+        c.appendChild(f);
+        setTimeout(()=>si.focus({preventScroll:true}),15);
+        setKey(e=>{
+          if(e.key==="Escape"){e.preventDefault();cancel();}
+          else if(e.key==="Enter"){e.preventDefault();accept();}
+        });
+      };
+      render();
+    }),
+    texto:(m,v="",t="Ingresar dato")=>new Promise(r=>{
+      let currentVal=v||"";
+      const render=()=>{
+        const{c,pal}=mod(t,m,"380px",render);
+        const i=document.createElement("input");
+        i.type="text";
+        i.value=currentVal;
+        i.style.cssText=`width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid ${pal.border};background:${pal.input};color:${pal.text};font-size:13px;font-weight:600;outline:none;`;
+        i.oninput=()=>{currentVal=i.value;};
+        const f=document.createElement("div");
+        f.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;";
+        const no=document.createElement("button");
+        no.type="button";
+        no.style.cssText="padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;";
+        applyGlass(no,pal,"12px",true);
+        no.textContent="Cancelar";
+        const ok=document.createElement("button");
+        ok.type="button";
+        ok.style.cssText=`padding:8px 14px;border-radius:12px;border:1px solid ${pal.border};background:${pal.accent};color:${pal.accentText};font-size:13px;font-weight:600;cursor:pointer;`;
+        ok.textContent="Aceptar";
+        const cancel=()=>{rm("cpModalOverlay");r(null);};
+        const submit=()=>{const val=i.value.trim();rm("cpModalOverlay");r(val);};
+        no.onclick=cancel;
+        ok.onclick=submit;
+        f.append(no,ok);
+        c.append(i,f);
+        setTimeout(()=>{
+          i.focus({preventScroll:true});
+          i.select();
+        },20);
+        setKey(e=>{
+          if(e.key==="Escape"){e.preventDefault();cancel();}
+          else if(e.key==="Enter"&&document.activeElement!==no){e.preventDefault();submit();}
+        });
+      };
+      render();
+    }),
+    elegir:(ops,t="Selecciona una opción",s="")=>new Promise(r=>{
+      const render=()=>{
+        const{c,pal}=mod(t,s,"410px",render);
+        const btns=[];
+        ops.forEach((o,i)=>{
+          const b=document.createElement("button");
+          b.type="button";
+          b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
+          applyGlass(b,pal,"14px",true);
+          b.textContent=(o.key||i+1)+". "+o.label;
+          b.onclick=()=>{rm("cpModalOverlay");r(o);};
+          c.appendChild(b);
+          btns.push(b);
+        });
+        const x=document.createElement("button");
+        x.type="button";
+        x.style.cssText=`align-self:flex-end;background:none;border:none;color:${pal.muted};font-size:12px;font-weight:600;cursor:pointer;`;
+        x.textContent="Cancelar";
+        x.onclick=()=>{rm("cpModalOverlay");r(null);};
+        c.appendChild(x);
+        bindListKeys(btns,()=>r(null),idx=>r(ops[idx]));
+      };
+      render();
     })
   };
   window.cpUI=cpUI;
 
   const menu=(d,out)=>new Promise(r=>{
-    const{c}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"360px");
-    const btns=[];
-    d.modulos.forEach((m,i)=>{
-      const b=document.createElement("button");
-      b.type="button";
-      b.style.cssText="width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer;";
-      b.textContent=(i+1)+". "+m.nombre;
-      b.onclick=()=>{rm("cpModalOverlay");r(m);};
-      c.appendChild(b);
-      btns.push(b);
-    });
-    const f=document.createElement("div");
-    f.style.cssText="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;";
-    const lo=document.createElement("button");
-    lo.type="button";
-    lo.style.cssText="background:none;border:none;color:#dc2626;font-weight:600;cursor:pointer;";
-    lo.textContent="🔒 Cambiar clave";
-    lo.onclick=()=>{rm("cpModalOverlay");r(null);out();};
-    const cl=document.createElement("button");
-    cl.type="button";
-    cl.style.cssText="background:none;border:none;color:#64748b;font-weight:600;cursor:pointer;";
-    cl.textContent="Cerrar";
-    cl.onclick=()=>{rm("cpModalOverlay");r(null);};
-    f.append(lo,cl);
-    c.appendChild(f);
-    bindListKeys(btns,()=>r(null),idx=>r(d.modulos[idx]));
+    const render=()=>{
+      const{c,pal}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"370px",render);
+      const btns=[];
+      d.modulos.forEach((m,i)=>{
+        const b=document.createElement("button");
+        b.type="button";
+        b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
+        applyGlass(b,pal,"14px",true);
+        b.textContent=(i+1)+". "+m.nombre;
+        b.onclick=()=>{rm("cpModalOverlay");r(m);};
+        c.appendChild(b);
+        btns.push(b);
+      });
+      const f=document.createElement("div");
+      f.style.cssText="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;";
+      const lo=document.createElement("button");
+      lo.type="button";
+      lo.style.cssText=`background:none;border:none;color:${pal.danger};font-weight:600;cursor:pointer;`;
+      lo.textContent="🔒 Cambiar clave";
+      lo.onclick=()=>{rm("cpModalOverlay");r(null);out();};
+      const cl=document.createElement("button");
+      cl.type="button";
+      cl.style.cssText=`background:none;border:none;color:${pal.muted};font-weight:600;cursor:pointer;`;
+      cl.textContent="Cerrar";
+      cl.onclick=()=>{rm("cpModalOverlay");r(null);};
+      f.append(lo,cl);
+      c.appendChild(f);
+      bindListKeys(btns,()=>r(null),idx=>r(d.modulos[idx]));
+    };
+    render();
   });
 
   const pedir=async p=>{
