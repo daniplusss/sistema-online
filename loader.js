@@ -211,10 +211,6 @@
       else if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%btns.length;paint();}
       else if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+btns.length)%btns.length;paint();}
       else if(e.key==="Enter"){e.preventDefault();if(btns[idx]){const k=idx;rm("cpModalOverlay");onPick(k);}}
-      else if(/^[1-9]$/.test(e.key)){
-        const n=parseInt(e.key,10)-1;
-        if(n>=0&&n<btns.length){e.preventDefault();rm("cpModalOverlay");onPick(n);}
-      }
     });
   };
 
@@ -314,12 +310,12 @@
       const render=()=>{
         const{c,p}=mod(t,s,"420px",render);
         const btns=[];
-        ops.forEach((o,i)=>{
+        ops.forEach(o=>{
           const b=document.createElement("button");
           b.type="button";
           b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
           applyGlass(b,p,"16px",true);
-          b.textContent=(o.key||i+1)+". "+o.label;
+          b.textContent=o.label;
           b.onclick=()=>{rm("cpModalOverlay");r(o);};
           c.appendChild(b);
           btns.push(b);
@@ -341,12 +337,12 @@
     const render=()=>{
       const{c,p}=mod("👤 "+(d.usuario||"Usuario"),"Vigencia: "+(d.vence||"Sin límite"),"390px",render);
       const btns=[];
-      d.modulos.forEach((m,i)=>{
+      d.modulos.forEach(m=>{
         const b=document.createElement("button");
         b.type="button";
         b.style.cssText="width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;";
         applyGlass(b,p,"16px",true);
-        b.textContent=(i+1)+". "+m.nombre;
+        b.textContent=m.nombre;
         b.onclick=()=>{rm("cpModalOverlay");r(m);};
         c.appendChild(b);
         btns.push(b);
